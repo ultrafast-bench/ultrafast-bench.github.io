@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="en" data-ctx="avg">
+<head>
+<meta charset="utf-8">
+<script>/* theme: the saved choice, else the system setting, so the [data-theme="dark"] rules also apply to system-dark visitors (2026-12-11) */try{var t=localStorage.getItem("ufb-theme"),r=document.documentElement,q=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)");r.setAttribute("data-theme",t||(q&&q.matches?"dark":"light"));if(q&&!t)(q.addEventListener?q.addEventListener("change",function(e){if(!localStorage.getItem("ufb-theme"))r.setAttribute("data-theme",e.matches?"dark":"light")}):0)}catch(e){}</script>
+
+<script>if (/^(blog|details)$/.test(new URLSearchParams(location.search).get("view") || "")) location.replace("details.html" + location.hash);</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ultrafast-Bench: Can agents build a 1000+ token/s runtime overnight, or even beat human SOTA in one day?</title>
+<meta name="description" content="Ultrafast-Bench measures how far an agent can push a single-stream (batch 1) low-latency inference engine in eight hours: DeepSeek-V4.1-Flash on 4 GPUs, a frozen runtime, kernels only.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg transform='skewX(-16)'%3E%3Crect x='8' y='19' width='5' height='9' rx='1.5' fill='%230d0d0d'/%3E%3Crect x='15.2' y='14' width='5' height='14' rx='1.5' fill='%230d0d0d'/%3E%3Crect x='22.4' y='8' width='5' height='20' rx='1.5' fill='%231557e6'/%3E%3C/g%3E%3Cpath d='M26.5 0.8c.5 2.9 1.5 3.9 4.4 4.4-2.9.5-3.9 1.5-4.4 4.4-.5-2.9-1.5-3.9-4.4-4.4 2.9-.5 3.9-1.5 4.4-4.4z' fill='%23f5b301'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;display=swap">
+<link rel="stylesheet" href="assets/css/site.css?v=437">
+<script defer src="assets/js/data.js?v=13"></script>
+<script defer src="assets/js/main.js?v=287"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="brandbar">
+  <a class="brand" href="#top"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><g transform="skewX(-16)"><rect x="8" y="19" width="5" height="9" rx="1.5" fill="#0d0d0d"/><rect x="15.2" y="14" width="5" height="14" rx="1.5" fill="#0d0d0d"/><rect x="22.4" y="8" width="5" height="20" rx="1.5" fill="#1557e6"/></g><path class="spark" d="M26.5 0.8c.5 2.9 1.5 3.9 4.4 4.4-2.9.5-3.9 1.5-4.4 4.4-.5-2.9-1.5-3.9-4.4-4.4 2.9-.5 3.9-1.5 4.4-4.4z" fill="#f5b301"/></svg><span>Ultrafast-Bench</span></a>
+  <span class="org"><img src="assets/img/naive-ai.svg" alt="" width="18" height="18">naive.ai</span>
+  <span class="lang-sw" role="group" aria-label="Language"><a class="on" href="index.html" hreflang="en" aria-current="true">EN</a><a href="index.zh.html" hreflang="zh-CN" lang="zh-CN">中文</a></span>
+  <nav class="topnav" aria-label="Site">
+    <a class="tn-overview" href="index.html">Overview</a>
+    <a href="index.html#results">Leaderboard</a>
+    <a href="index.html#use">Get started</a>
+    <a class="tn-details" href="details.html">Blog</a>
+    <a class="tn-gh" href="https://github.com/ultrafast-bench/ultrafast-bench" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>GitHub</a><button class="theme-btn" type="button" aria-label="Toggle dark mode" title="Toggle dark mode"><svg class="ti-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="ti-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button>
+  </nav>
+</div>
+
+<nav class="float-toc" id="floatToc" aria-label="Contents">
+  <button class="toc-btn" type="button" aria-expanded="false" aria-controls="tocPanel" title="Contents">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5.5h12M4 10h8M4 14.5h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    <span>Contents</span>
+  </button>
+  <div class="toc-panel" id="tocPanel">
+    <div class="toc-head"><span>Contents</span><button class="toc-close" type="button" aria-label="Hide contents">Hide</button></div>
+    <ol id="toc">
+      <li><a href="#top">Overview</a></li>
+      <li><a href="#results">Leaderboard</a></li>
+      <li class="lv2" hidden><a href="#takeaways">Results Summary</a></li>
+      <li><a href="#use">Get Started</a></li>
+      <li class="lv2"><a href="#easy">Easy-to-use</a></li>
+      <li class="lv2"><a href="#howto">How-to-use</a></li>
+    </ol>
+    <a class="toc-blog" href="details.html">More Benchmark Details in Blog<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  </div>
+</nav>
+
+<main class="main" id="main" tabindex="-1">
+<div class="wrap">
+
+<!-- ================= hero ================= -->
+<header class="hero" id="top">
+  <p class="byline by-top"><img src="assets/img/naive-ai.svg" alt="" width="18" height="18"><span class="by-org">naive.ai</span><span class="by-dot" aria-hidden="true">·</span><time datetime="2026-12">December 2026</time></p>
+  <h1><svg class="h1-logo" viewBox="6 0 26 30" aria-hidden="true"><g transform="skewX(-16)"><rect x="8" y="19" width="5" height="9" rx="1.5" fill="#0d0d0d"/><rect x="15.2" y="14" width="5" height="14" rx="1.5" fill="#0d0d0d"/><rect x="22.4" y="8" width="5" height="20" rx="1.5" fill="#1557e6"/></g><path class="spark" d="M26.5 0.8c.5 2.9 1.5 3.9 4.4 4.4-2.9.5-3.9 1.5-4.4 4.4-.5-2.9-1.5-3.9-4.4-4.4 2.9-.5 3.9-1.5 4.4-4.4z" fill="#f5b301"/></svg><span class="uf-wrap"><span class="uf uf-lead uf-a">Ultra</span><span class="uf uf-lead uf-b">fast</span><svg class="h1-spark" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0c.55 3.3 1.7 4.45 5 5-3.3.55-4.45 1.7-5 5-.55-3.3-1.7-4.45-5-5 3.3-.55 4.45-1.7 5-5z" fill="#f5b301"/></svg></span>-Bench</h1>
+  <p class="question">Can agents build a <span class="uf uf-a">1000+</span><span class="uf uf-b"> token/s</span> <span class="q-model" title="DeepSeek-V4.1-Flash"><img class="q-logo" src="assets/img/deepseek.svg" alt="">V4.1F</span> runtime in <span class="q-hl q-night"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></svg>8h</span>, or even beat human SOTA in <span class="q-hl q-day"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>24h</span>?</p>
+  <p class="links"><a href="#results"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16V9M10 16V4M16 16v-5"/></svg><span class="lk-l">View the leaderboard</span><span class="lk-s">Leaderboard</span></a><a href="#use"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5l10 5-10 5zM3 5v10"/></svg>Get started</a><a href="details.html"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5h12M4 8.5h12M4 12.5h8M4 16.5h6"/></svg><span class="lk-l">Blog: Benchmark details</span><span class="lk-s">Blog</span></a></p>
+  <p class="resources"><span class="res-label">Resources</span><span class="res"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h5.5L15 6v11.5H6zM11.5 2.5V6H15M8.5 10h4M8.5 13h4"/></svg>Paper<small>soon</small></span><a class="res" href="https://github.com/ultrafast-bench/ultrafast-bench" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>GitHub</a><a class="res" href="https://github.com/ultrafast-bench/ultrafast-bench/pkgs/container/ultrafast-bench" target="_blank" rel="noopener" title="Container image: ghcr.io/ultrafast-bench/ultrafast-bench"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12.5h17.2c.6-1.4 2-2 3-1.6-.4 1-1.3 1.7-2.4 1.8C19 17 15.6 19.5 10.6 19.5c-4.6 0-7.4-2.6-8.1-7z"/><path d="M5 12.5V10h2.6v2.5M7.6 12.5V10h2.6v2.5M10.2 12.5V10h2.6v2.5M7.6 10V7.5h2.6V10M10.2 10V7.5h2.6V10M12.8 12.5V10h2.6v2.5M10.2 7.5V5h2.6v2.5"/></svg>GHCR image</a><a class="res" href="https://huggingface.co/datasets/A-suozhang/ultrafast-bench-data" target="_blank" rel="noopener" title="Reference data and cubins: A-suozhang/ultrafast-bench-data"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="11" r="7.5"/><path d="M9.2 9.6v.4M14.8 9.6v.4M9 13.2c1.6 1.6 4.4 1.6 6 0"/><path d="M4.5 14.5c-1.2.6-1.8 2-1 3s2.4 1.3 3.5.3M19.5 14.5c1.2.6 1.8 2 1 3s-2.4 1.3-3.5.3"/></svg>Hugging Face</a></p>
+  <hr class="hero-rule">
+
+
+
+
+</header>
+
+<!-- ================= 1 leaderboard ================= -->
+<section class="sec" id="results">
+  <div class="sec-h big"><span class="no">01</span><h2>Leaderboard</h2></div>
+  <figure class="lbcard lb-has-glass" data-glass-kind="Trade-off figure">
+  <div class="lb-hero lb-hero-in">
+    <span class="lbq-soon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M8 4.8V8l2.2 1.5"/></svg>Coming soon</span>
+    <div class="lb-topbar"><svg class="lbq-emb" viewBox="0 0 200 120" aria-hidden="true">
+      <defs><linearGradient id="em-tail" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor" stop-opacity=".85"/></linearGradient></defs><g class="em-streaks" stroke="url(#em-tail)" stroke-linecap="round"><line x1="44" x2="96" y1="30" y2="30" stroke-width="2" style="animation-duration:0.42s;animation-delay:-0s"/><line x1="26" x2="96" y1="40" y2="40" stroke-width="3" style="animation-duration:0.36s;animation-delay:-0.12s"/><line x1="38" x2="96" y1="50" y2="50" stroke-width="2.4" style="animation-duration:0.5s;animation-delay:-0.05s"/><line x1="12" x2="96" y1="58" y2="58" stroke-width="4" style="animation-duration:0.32s;animation-delay:-0.2s"/><line x1="32" x2="96" y1="66" y2="66" stroke-width="2.6" style="animation-duration:0.46s;animation-delay:-0.08s"/><line x1="20" x2="96" y1="74" y2="74" stroke-width="3.4" style="animation-duration:0.38s;animation-delay:-0.26s"/><line x1="46" x2="96" y1="82" y2="82" stroke-width="2" style="animation-duration:0.55s;animation-delay:-0.15s"/><line x1="34" x2="96" y1="90" y2="90" stroke-width="2.8" style="animation-duration:0.44s;animation-delay:-0.31s"/><line x1="52" x2="96" y1="98" y2="98" stroke-width="1.8" style="animation-duration:0.6s;animation-delay:-0.02s"/><line x1="56" x2="96" y1="46" y2="46" stroke-width="1.6" style="animation-duration:0.3s;animation-delay:-0.38s"/></g>
+      <g class="em-ghost" transform="translate(52 30) scale(2.6) skewX(-8)" opacity=".1"><path d="M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 01.415-.287.302.302 0 01.2.288.306.306 0 01-.31.307.303.303 0 01-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 01-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 01.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 01-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z"/></g>
+      <g class="em-ghost" transform="translate(70 30) scale(2.6) skewX(-8)" opacity=".2"><path d="M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 01.415-.287.302.302 0 01.2.288.306.306 0 01-.31.307.303.303 0 01-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 01-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 01.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 01-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z"/></g>
+      <g class="em-whale" transform="translate(90 30) scale(2.6) skewX(-8)"><path d="M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 01.415-.287.302.302 0 01.2.288.306.306 0 01-.31.307.303.303 0 01-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 01-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 01.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 01-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z"/></g>
+      <path class="em-spark" d="M160 22c.9 5.2 2.7 7 7.9 7.9-5.2.9-7 2.7-7.9 7.9-.9-5.2-2.7-7-7.9-7.9 5.2-.9 7-2.7 7.9-7.9z"/>
+    </svg><span class="lbt-brand"><svg class="lbt-logo" viewBox="6 0 26 30" aria-hidden="true"><g transform="skewX(-16)"><rect x="8" y="19" width="5" height="9" rx="1.5" fill="#0d0d0d"/><rect x="15.2" y="14" width="5" height="14" rx="1.5" fill="#0d0d0d"/><rect x="22.4" y="8" width="5" height="20" rx="1.5" fill="#1557e6"/></g><path class="spark" d="M26.5 0.8c.5 2.9 1.5 3.9 4.4 4.4-2.9.5-3.9 1.5-4.4 4.4-.5-2.9-1.5-3.9-4.4-4.4 2.9-.5 3.9-1.5 4.4-4.4z" fill="#f5b301"/></svg><span class="lbt-name"><span class="lbt-uf"><i>Ultra</i><i class="lbt-fast">fast</i></span>-Bench</span><span class="lbt-by">by <img src="assets/img/naive-ai.svg" alt="" width="16" height="16">naive.ai</span></span><i class="lbt-sep" aria-hidden="true"></i><div class="lbq">Who can make <span class="mpick"><button type="button" class="mpick-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Served model: DeepSeek-V4.1-Flash. Choose a model"><img src="assets/img/deepseek.svg" alt="" width="34" height="34"><b>DeepSeek-V4.1-Flash</b><svg class="mp-chev" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="mpick-menu" role="listbox" hidden><li class="on" role="option" aria-selected="true" data-model="ds" tabindex="0"><img src="assets/img/deepseek.svg" alt="" width="16" height="16">DeepSeek-V4.1-Flash<span>4 GPUs</span></li><li role="option" aria-selected="false" data-model="qwen" tabindex="0"><img src="assets/img/qwen.svg" alt="" width="16" height="16">Qwen4-35B-A3B<em class="mp-soon">coming soon</em><span>1 × RTX 5090</span></li><li class="soon" role="option" aria-disabled="true"><i>+</i>More models on the way</li></ul></span> <span class="uf uf-a">ultra</span><span class="uf uf-b">fast</span><span class="lbq-q">?</span></div></div>
+    <div class="lbq-body">
+    <div class="sc-title" data-model="ds"><h3><span class="sct-hum">Human experts: 54 days.</span> <span class="sct-ag">An AI agent: 24 hours.</span></h3><p class="sct-sub">And <span id="sc-nag">14</span> closed and open-weights models: 8 hours each.</p></div>
+    <div class="lb-specrow"><p class="lb-flow" data-model="ds"><span class="lbf-step">SGLang common path</span><span class="lbf-ar" aria-hidden="true">→</span><span class="lbf-step">Specialized engine</span></p><p class="lb-spec lb-spec-0"><span data-model="ds">Agent fully automated</span><span data-model="ds">8h budget</span></p><p class="lb-spec"><span data-model="ds">TP = 4</span><span data-model="ds">batch-1 DSpark</span><span data-model="ds">avg. decode speed over 1K–128K contexts</span><span data-model="qwen" hidden>TP = 1</span><span data-model="qwen" hidden>1 × RTX 5090 (32 GB)</span><span data-model="qwen" hidden>NVFP4 experts, FP8 attention</span><span data-model="qwen" hidden>NVFP4 KV cache</span><span data-model="qwen" hidden>batch-1 decode with MTP</span><span data-model="qwen" hidden>mean of 4 contexts</span></p></div>
+    </div>
+  </div>
+    <div class="lb-head lb-head-cta">
+      <div class="lb-title" hidden>Equivalent TPS against <span id="sc-metric">API-equivalent cost of the run</span><button type="button" class="sc-info" id="sc-cost-tip" aria-expanded="false" aria-controls="sc-cost-pop"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 7.2v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span class="sc-how">How cost is counted</span><svg class="sc-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div class="lb-tabs lb-ytab" aria-label="Y-axis metric"><span class="lb-ybtn"><svg class="lb-ti" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 12.2a6.4 6.4 0 1 1 12.4 0"/><path d="M8 12.2l3.4-4.2"/><circle cx="8" cy="12.2" r="1.15" fill="currentColor" stroke="none"/></svg>Generated engine speed (TPS)</span></div>
+      <div class="sc-hor-bar">
+        <label class="sc-lr-tog" title="Show or hide the highlights: the open-source gap and the longer (16 h / 24 h) Gemini 4 Neon run">
+          <input type="checkbox" id="sc-lr">
+          <span class="sc-lr-sw" aria-hidden="true"></span>
+          <span class="sc-lr-t"><svg class="sc-lr-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5 8 8l-4.5 1.5L8 11l1.5 4.5L11 11l4.5-1.5L11 8z" fill="currentColor" stroke="none"/><path d="M17.5 12.5v4M15.5 14.5h4M17 3.5v2M16 4.5h2"/></svg>Show Highlight Notes</span>
+        </label>
+      </div>
+    </div>
+    <p class="sc-panel" id="sc-cost-pop" hidden>API-equivalent cost of the shown run: its logged token usage at list prices (Claude with 1-hour cache writes, Codex Sol with per-request context tiers, DeepSeek at peak prices). GPU, verification and subscription fees are not included; these are estimates, not invoices.</p>
+    <div class="scatter" id="scatter"></div>
+    <p class="swipe-hint" aria-hidden="true"><span>←</span> swipe to see the whole chart <span>→</span></p>
+    <div class="lb-top lb-xaxis">
+      <div class="lb-xctl">
+        <div class="lb-tabs" id="sc-tabs" role="tablist" aria-label="X-axis metric">
+          <button type="button" data-m="cost" aria-selected="true"><svg class="lb-ti" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5"/><path d="M12.4 7.3c-.5-.8-1.4-1.2-2.4-1.2-1.4 0-2.4.8-2.4 1.9 0 2.7 5 1.4 5 4.1 0 1.1-1.1 1.9-2.6 1.9-1.1 0-2-.5-2.5-1.3M10 4.6v1.5M10 13.9v1.5"/></svg>Cost</button>
+          <button type="button" data-m="tok" aria-selected="false"><svg class="lb-ti" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h12M4 9h12M4 13h8"/><path d="M14 13.5l2 2 3-3.5" stroke-width="1.6"/></svg>Output tokens</button>
+          <button type="button" data-m="steps" aria-selected="false"><svg class="lb-ti" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="4.5" cy="15" r="1.8"/><circle cx="10" cy="10" r="1.8"/><circle cx="15.5" cy="5" r="1.8"/><path d="M5.9 13.7l2.7-2.4M11.4 8.7l2.7-2.4"/></svg>Agent steps</button>
+          <button type="button" data-m="variants" aria-selected="false"><svg class="lb-ti" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v5a5 5 0 0 0 5 5h0a5 5 0 0 0 5-5V3"/><path d="M10 13v4M7 17h6"/></svg>Variants tested</button>
+        </div>
+        <div class="lb-tabs lb-xtime" id="sc-time-tab" aria-label="X-axis metric" hidden><span class="lb-ybtn"><svg class="lb-ti" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5"/><path d="M10 5.6V10l3 2"/></svg>Time</span></div>
+      </div>
+      <span class="sc-axis-note" id="sc-axis-note" hidden></span>
+    </div>
+    <p class="fine" id="sc-missing" aria-live="polite" hidden></p>
+    <div class="lb-glass" role="status" aria-live="polite" hidden>
+      <div class="lb-glass-card">
+        <div class="lbg-top"><img class="lbg-ico" src="assets/img/qwen.svg" alt="" width="24" height="24"><span class="lbg-pill"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M8 4.8V8l2.2 1.5"/></svg>Coming soon</span></div>
+        <p class="lbg-t"><span class="lbg-kind">Trade-off figure</span> for <strong class="lbg-model">Qwen4-35B-A3B</strong> coming soon</p>
+        <p class="lbg-d">Starter engine and 8-hour leaderboard runs are currently in progress.</p>
+        <button type="button" class="lbg-btn" data-pick-model="ds"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 10h-11M9.5 5l-5 5 5 5"/></svg>View DeepSeek-V4.1-Flash results</button>
+      </div>
+    </div>
+  </figure>
+
+  <details class="fold fold-static" open>
+    <summary tabindex="-1" aria-hidden="true"><span class="fold-k">Table</span><span class="fold-t">Table of speed, cost and effort per agent model</span><span class="fold-open">Show</span><span class="fold-close">Hide</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+  <p class="swipe-hint swipe-hint-top" aria-hidden="true"><span>←</span> swipe to see all columns <span>→</span></p>
+  <figure class="lbcard lb-has-glass" data-glass-kind="Leaderboard table">
+    <div class="board" id="board"></div>
+    <p class="fine">Sorted by TPS averaged over the four contexts; speedup is the geometric mean over the four contexts. Each row shows the model's best run (hover a row for its other runs). Costs are API-equivalent estimates for the shown run.</p>
+    <div class="lb-glass" role="status" aria-live="polite" hidden>
+      <div class="lb-glass-card">
+        <div class="lbg-top"><img class="lbg-ico" src="assets/img/qwen.svg" alt="" width="24" height="24"><span class="lbg-pill"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M8 4.8V8l2.2 1.5"/></svg>Coming soon</span></div>
+        <p class="lbg-t"><span class="lbg-kind">Leaderboard table</span> for <strong class="lbg-model">Qwen4-35B-A3B</strong> coming soon</p>
+        <p class="lbg-d">Speed, cost, and effort results will appear here once verified.</p>
+        <button type="button" class="lbg-btn" data-pick-model="ds"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 10h-11M9.5 5l-5 5 5 5"/></svg>View DeepSeek-V4.1-Flash results</button>
+      </div>
+    </div>
+  </figure>
+  </details>
+
+  <!-- full-results table: hidden for now (no information beyond the board above); remove `hidden` to bring it back -->
+  <details class="fold" hidden>
+    <summary><span class="fold-k">Table</span><span class="fold-t">Full results, averaged over four contexts</span><span class="fold-open">Show</span><span class="fold-close">Hide</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+    <div class="scroll">
+      <table class="t-res" id="restable">
+        <thead><tr><th>Model</th><th class="num">Avg TPS</th><th class="num">Speedup</th><th class="num">Cost</th><th class="num">Output tokens</th><th class="num">Agent steps</th><th class="num">Variants tested</th><th>Grading</th><th>Notes</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </details>
+
+  <h2 class="tldr-k offer-k tl-head" id="deliver-h">What we deliver</h2>
+  <p class="tldr" id="tldr">We provide an <span class="tl-key"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5 20.5 7 12 11.5 3.5 7Z"/><path d="M3.5 7v10l8.5 4.5V11.5M20.5 7v10L12 21.5"/></svg>environment</span> <span class="tl-fmt">in Harbor format</span> to benchmark how well agents, <strong class="tl-auto">fully automated</strong>, write a <strong>1000+ TPS</strong> low-latency inference engine, plus a <span class="tl-key"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="M10 2v8l3-2.5L16 10V2"/></svg>Skill</span> that speeds up iteration: in <strong>8 hours</strong> an agent reaches <strong>~1,000 TPS</strong>, <strong>~90%</strong> of what human experts reached in <strong>months</strong>, and in <strong>24 hours</strong> it beats human SOTA.</p>
+  <figure class="glance gx-fig">
+    <svg class="gx" viewBox="0 0 1004 200" role="img" aria-label="14+ agent models work in our Harbor environment with an iteration skill and build an ultrafast inference engine at 1000+ TPS for DeepSeek and soon Qwen. Full agent versus human-agent: from the 545 TPS starter, the full agent reaches 944 TPS (~90%) in 8 hours and beats the 1,056 TPS human SOTA (54 days) in 24 hours.">
+      <defs>
+        <filter id="gx-sh" x="-12%" y="-16%" width="124%" height="144%"><feDropShadow dx="0" dy="2" stdDeviation="3.2" flood-color="#0b1b3f" flood-opacity=".07"/></filter>
+        <linearGradient id="gx-diet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#313d54"/><stop offset="1" stop-color="#171e2d"/></linearGradient>
+        <linearGradient id="gx-core" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7eb3ff"/><stop offset="1" stop-color="#1557e6"/></linearGradient>
+      </defs>
+      <!-- Left: compressed & refined pipeline (x = 6..558) -->
+      <g class="gx-ub" transform="translate(164 8.5)">
+        <g transform="scale(.64)">
+          <g transform="skewX(-16)"><rect class="gx-ub-d" x="8" y="19" width="5" height="9" rx="1.5"/><rect class="gx-ub-d" x="15.2" y="14" width="5" height="14" rx="1.5"/><rect class="gx-ub-b" x="22.4" y="8" width="5" height="20" rx="1.5"/></g>
+          <path d="M26.5 0.8c.5 2.9 1.5 3.9 4.4 4.4-2.9.5-3.9 1.5-4.4 4.4-.5-2.9-1.5-3.9-4.4-4.4 2.9-.5 3.9-1.5 4.4-4.4z" fill="#f5b301"/>
+        </g>
+        <text class="gx-ubt" x="24" y="15.5">Ultrafast-Bench</text>
+      </g>
+      <g class="gx-pipe" transform="translate(0 10)">
+        <circle class="gx-lgc" cx="25" cy="68" r="14.5" filter="url(#gx-sh)"/><image class="gx-lgi" href="assets/img/openai.svg" x="17" y="60" width="16" height="16"/>
+        <circle class="gx-lgc" cx="59" cy="68" r="14.5" filter="url(#gx-sh)"/><image class="gx-lgi" href="assets/img/anthropic.svg" x="51" y="60" width="16" height="16"/>
+        <circle class="gx-lgc" cx="93" cy="68" r="14.5" filter="url(#gx-sh)"/><image class="gx-lgi" href="assets/img/deepseek.svg" x="85" y="60" width="16" height="16"/>
+        <circle class="gx-lgc" cx="25" cy="102" r="14.5" filter="url(#gx-sh)"/><image class="gx-lgi" href="assets/img/kimi.svg" x="17" y="94" width="16" height="16"/>
+        <circle class="gx-lgc" cx="59" cy="102" r="14.5" filter="url(#gx-sh)"/><image class="gx-lgi" href="assets/img/zai.svg" x="51" y="94" width="16" height="16"/>
+        <circle class="gx-lgc" cx="93" cy="102" r="14.5" filter="url(#gx-sh)"/><image class="gx-lgi" href="assets/img/google.svg" x="85" y="94" width="16" height="16"/>
+        <text class="gx-lab" x="59" y="140" text-anchor="middle">14+ agent models</text>
+
+        <path class="gx-arr" d="M115 92H138"/><path class="gx-arrh" d="M134 87.5l7 4.5-7 4.5z"/>
+
+        <rect class="gx-env" x="146" y="26" width="168" height="132" rx="14" filter="url(#gx-sh)"/>
+        <g transform="translate(211.5 39) scale(.84)"><path d="M22 0 42 11 22 22 2 11Z" fill="#7ea2ff"/><path d="M2 11v21l20 11V22Z" fill="#1557e6"/><path d="M42 11v21L22 43V22Z" fill="#0d3fb3"/></g>
+        <text class="gx-envt" x="230" y="100" text-anchor="middle">Harbor environment</text>
+        <rect class="gx-skbg" x="171" y="114" width="118" height="25" rx="12.5"/><g transform="translate(182 119.1) scale(.62)" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="M10 2v8l3-2.5L16 10V2"/></g><text class="gx-skt" x="200.5" y="130.6" text-anchor="start">iteration skill</text>
+
+        <path class="gx-arr" d="M320 92H362"/><path class="gx-arrh" d="M357 87.5l7 4.5-7 4.5z"/><g class="gx-run"><rect class="gx-runbg" x="146" y="168" width="412" height="26" rx="13"/><text class="gx-runt" x="352" y="185.5" text-anchor="middle"><tspan class="gx-runk">1 command</tspan> to launch<tspan class="gx-rund"> · </tspan>agent works <tspan class="gx-runk">8–24 h</tspan><tspan class="gx-rund"> · </tspan><tspan class="gx-runk">0</tspan> human intervention</text></g>
+        <text class="gx-bld" x="341" y="82" text-anchor="middle">BUILDS</text>
+
+        <rect class="gx-out" x="370" y="26" width="188" height="132" rx="14" filter="url(#gx-sh)"/>
+        <g transform="translate(440 37)">
+          <ellipse cx="24" cy="37.5" rx="17" ry="4.2" fill="#0b1b3f" opacity=".08"/>
+          <path class="gx-sub-t" d="M24 13.5 44 24 24 34.5 4 24Z"/>
+          <path class="gx-sub-l" d="M4 24 24 34.5V39L4 28.5Z"/>
+          <path class="gx-sub-r" d="M44 24 24 34.5V39L44 28.5Z"/>
+          <path class="gx-sub-p" d="M9.5 29.2v2.2M14 31.6v2.2M18.5 34v2.2M38.5 29.2v2.2M34 31.6v2.2M29.5 34v2.2"/>
+          <path fill="url(#gx-diet)" d="M24 8.5 36.8 15.2 24 22 11.2 15.2Z"/>
+          <path fill="#1b2436" d="M11.2 15.2 24 22v5.4L11.2 20.6Z"/>
+          <path fill="#0d1320" d="M36.8 15.2 24 22v5.4L36.8 20.6Z"/>
+          <path fill="url(#gx-core)" d="M24 11.4 31.4 15.2 24 19.1 16.6 15.2Z"/>
+          <path d="M17.5 15.1 24 11.8l6.5 3.3" fill="none" stroke="#cde2ff" stroke-width=".9" stroke-linecap="round" opacity=".85"/>
+          <path d="M39.5 1.5c.6 3.5 1.8 4.7 5.3 5.3-3.5.6-4.7 1.8-5.3 5.3-.6-3.5-1.8-4.7-5.3-5.3 3.5-.6 4.7-1.8 5.3-5.3z" fill="#f5b301"/>
+        </g>
+        <text class="gx-outt" x="464" y="99" text-anchor="middle">Ultrafast inference engine</text>
+        <text class="gx-tps" x="446" y="132" text-anchor="end"><tspan class="gx-tpsb">1000+</tspan></text><text class="gx-tpsu" x="450" y="132">TPS</text>
+        <line class="gx-vsep" x1="484" y1="117" x2="484" y2="136"/>
+        <circle class="gx-lgc gx-lgc-sm" cx="503" cy="126" r="10.5"/><image class="gx-lgi" href="assets/img/deepseek.svg" x="497.2" y="120.2" width="11.6" height="11.6"/>
+        <circle class="gx-lgc gx-lgc-sm" cx="530" cy="126" r="10.5"/><image class="gx-lgi" href="assets/img/qwen.svg" x="524.2" y="120.2" width="11.6" height="11.6"/><rect class="gx-soon" x="518" y="134" width="24" height="10.5" rx="3"/><text class="gx-soont" x="530" y="141.7" text-anchor="middle">soon</text>
+      </g>
+
+      <line class="gx-div" x1="576" y1="14" x2="576" y2="174"/>
+
+      <!-- Right: prominent, clean result chart (no pale area fill; x = 594..992) -->
+      <g class="gx-chart">
+        <rect class="gx-ctbox" x="636" y="6" width="356" height="28" rx="9"/>
+        <g class="gx-ic gx-ic-a" transform="translate(650 13) scale(1.12)"><rect x="1.6" y="4.2" width="8.8" height="6.4" rx="1.8"/><path d="M6 4.2V2.2"/><circle class="gx-icf" cx="6" cy="1.6" r=".9"/><circle class="gx-icf" cx="4.3" cy="7.3" r=".8"/><circle class="gx-icf" cx="7.7" cy="7.3" r=".8"/></g>
+        <text class="gx-ct gx-ctb" x="668" y="24.5">Agent fully automated</text>
+        <text class="gx-ct" x="840" y="24.5">vs.</text>
+        <g class="gx-ic gx-ic-h" transform="translate(864 12.5) scale(1.12)"><circle cx="6" cy="3.6" r="2.3"/><path d="M1.6 11c0-2.5 1.9-4.1 4.4-4.1s4.4 1.6 4.4 4.1"/></g>
+        <g class="gx-ic gx-ic-h" transform="translate(878 13) scale(1.12)"><rect x="1.6" y="4.2" width="8.8" height="6.4" rx="1.8"/><path d="M6 4.2V2.2"/><circle class="gx-icf" cx="6" cy="1.6" r=".9"/><circle class="gx-icf" cx="4.3" cy="7.3" r=".8"/><circle class="gx-icf" cx="7.7" cy="7.3" r=".8"/></g>
+        <text class="gx-ct gx-cth" x="896" y="24.5">human-agent</text>
+        <text class="gx-ax" x="638" y="44" text-anchor="end">TPS</text>
+
+        <path class="gx-axis" d="M646 46V154H986"/>
+        <rect class="gx-brkbg" x="641" y="142.5" width="10" height="5.5"/>
+        <path class="gx-axis" d="M642.5 147.2l7-2.6M642.5 144.2l7-2.6"/>
+
+        <!-- Guides & human-agent SOTA reference -->
+        <path class="gx-exp" d="M646 57H982"/>
+        <text class="gx-elab" x="655" y="50">human-agent · 54 days</text>
+        <path class="gx-guide" d="M646 74H750M756 80V154M968 56V154"/>
+
+        <!-- Full-agent curve (crisp, no area fill) -->
+        <path class="gx-line" d="M646 136C674 102 706 80 756 74C818 66 898 56 968 48"/>
+        <circle class="gx-pt0" cx="646" cy="136" r="3.4"/>
+        <text class="gx-stlab" x="655" y="139.5">starter</text>
+
+        <!-- 8 h milestone (overnight) -->
+        <circle class="gx-pt" cx="756" cy="74" r="5"/>
+        <rect class="gx-tag gx-tag-n" x="764" y="88" width="84" height="22" rx="11"/>
+        <g class="gx-moon" transform="translate(772 92.2) scale(.56)"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></g>
+        <text class="gx-tagt" x="789" y="102.8">overnight</text>
+
+        <!-- 24 h breakthrough milestone (in one day) -->
+        <circle class="gx-halo" cx="968" cy="48" r="9.5"/>
+        <circle class="gx-pt" cx="968" cy="48" r="5.2"/>
+        <rect class="gx-tag gx-tag-d" x="872" y="72" width="88" height="22" rx="11"/>
+        <g class="gx-sun" transform="translate(879.5 76.2) scale(.56)"><circle class="gx-sun-c" cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g>
+        <text class="gx-tagt" x="897" y="86.8">in one day</text>
+
+        <!-- Axis ticks & labels -->
+        <path class="gx-axis" d="M643 57h3M643 74h3M643 136h3M756 154v4M968 154v4"/>
+        <text class="gx-y gx-ye" x="638" y="60.5" text-anchor="end">1,056</text>
+        <text class="gx-y gx-ya" x="638" y="77.5" text-anchor="end">944</text>
+        <text class="gx-y" x="638" y="139.5" text-anchor="end">545</text>
+        <text class="gx-x gx-x0" x="646" y="171" text-anchor="middle">0 h</text>
+        <text class="gx-x" x="756" y="171" text-anchor="middle">8 h</text>
+        <text class="gx-x gx-xhi" x="968" y="171" text-anchor="middle">24 h</text>
+      </g>
+    </svg>
+  </figure>
+  <p class="tl-note"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.2v.1"/></svg>We will release the engines the agents produced and their full solution trajectories later.</p>
+  <div class="tl-cta"><a class="traj-cta" href="details.html#traj">
+        <span class="traj-cta-ic" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 5H7v4.5h4.5V14h6"/><circle cx="7" cy="9.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="11.5" cy="14" r="1.4" fill="currentColor" stroke="none"/><circle cx="17.5" cy="14" r="1.9" fill="#ffd046" stroke="none"/></svg></span>
+        <span class="traj-cta-txt">See detailed trajectories in blog</span>
+        <svg class="traj-cta-arr" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10h11M10.5 5l5 5-5 5"/></svg>
+      </a></div>
+
+  <div class="rs-head" id="takeaways" hidden>
+    <div class="rs-txt">
+      <span class="rs-eyebrow">Leaderboard · at a glance</span>
+      <h3 class="rs-title" id="takeaways-h">Results Summary</h3>
+    </div>
+  </div>
+  <section class="pcard rs-card" aria-labelledby="takeaways-h" hidden>
+    <ul class="takeaways two">
+      <li><b>With proper utils<sup class="fn">†</sup>, 8-hour fully automated discovery achieves substantial speedup, close to yet not surpassing the human expert in the loop</b>
+        <div class="kf"><span><em>agents, 8 h</em><strong>1.10–1.73×</strong></span><span class="vs">vs</span><span><em>human expert in the loop</em><strong>≈ 1.94×</strong></span></div>
+        <p class="fnote"><sup>†</sup><b>Proper utils:</b> provided utilities speed up each iteration, so agents improve faster.</p>
+      </li>
+      <li><b>Different models show discriminative differences; the gap is largest between frontier closed-source and open-source models</b>
+        <div class="kf"><span><em>closed-source</em><strong>1.54–1.73×</strong></span><span class="vs">vs</span><span><em>open-source</em><strong>1.10–1.48×</strong></span></div>
+      </li>
+    </ul>
+    <h4 class="pcard-sub" id="now">Where are we now?</h4>
+    <p class="pcard-lead">The task is still far from the physical limit, leaving ample headroom; agentic automation can get faster and more efficient through both stronger models and better harness design.</p>
+  <figure class="ruler ra" style="--ra-span:274px" aria-label="Where are we now. Relative to SGLang (1x, general): the customized SGLang low-latency path reaches 1.94x; customized engines built by agents in 8 hours reach 1.1x to 1.73x; the hardware bound is far away at about 5.8x.">
+    <svg viewBox="0 0 940 248">
+      <defs><marker id="kp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0l10 5-10 5z" fill="#c2410c"/></marker><clipPath id="ra-clip"><rect class="ra-clipr" x="685.1" y="80" width="250" height="50"/></clipPath></defs>
+      <line x1="288.0" x2="288.0" y1="70" y2="226" stroke="#ececec"/><text class="tl" x="288.0" y="244" text-anchor="middle">1×</text>
+      <line x1="374.4" x2="374.4" y1="70" y2="226" stroke="#ececec"/><text class="tl" x="374.4" y="244" text-anchor="middle">1.2×</text>
+      <line x1="460.8" x2="460.8" y1="70" y2="226" stroke="#ececec"/><text class="tl" x="460.8" y="244" text-anchor="middle">1.4×</text>
+      <line x1="547.2" x2="547.2" y1="70" y2="226" stroke="#ececec"/><text class="tl" x="547.2" y="244" text-anchor="middle">1.6×</text>
+      <line x1="633.6" x2="633.6" y1="70" y2="226" stroke="#ececec"/><text class="tl" x="633.6" y="244" text-anchor="middle">1.8×</text>
+      <line x1="720.0" x2="720.0" y1="70" y2="226" stroke="#ececec"/><text class="tl" x="720.0" y="244" text-anchor="middle">2.0×</text>
+      <line x1="200" x2="738" y1="226" y2="226" stroke="#cfcfcf"/><line x1="756" x2="900" y1="226" y2="226" stroke="#cfcfcf" stroke-dasharray="3 4"/>
+      <path d="M736 232l6-12M748 232l6-12" stroke="#9a9a9a" stroke-width="1.4"/>
+      <line x1="200" x2="738" y1="104" y2="104" stroke="#dcdcdc"/><line x1="200" x2="738" y1="170" y2="170" stroke="#dcdcdc"/>
+      <rect x="0" y="92" width="152" height="24" rx="12" fill="#fff" stroke="#c4c4c4"/><g transform="translate(11 98)" fill="none" stroke="#3a3a3a" stroke-width="1.4" stroke-linecap="round"><circle cx="6" cy="3.6" r="2.3"/><path d="M1.6 11c0-2.5 1.9-4.1 4.4-4.1s4.4 1.6 4.4 4.1"/></g><text x="29" y="108.3" font-size="12" font-weight="500" fill="#3a3a3a">Human-in-the-loop</text>
+      <rect x="0" y="158" width="141" height="24" rx="12" fill="#3b4b8f"/><g transform="translate(11 164)" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"><rect x="1.6" y="4.2" width="8.8" height="6.4" rx="1.8"/><path d="M6 4.2V2.2"/><circle cx="6" cy="1.6" r=".9" fill="#fff" stroke="none"/><circle cx="4.3" cy="7.3" r=".8" fill="#fff" stroke="none"/><circle cx="7.7" cy="7.3" r=".8" fill="#fff" stroke="none"/></g><text x="29" y="174.3" font-size="12" font-weight="500" fill="#fff">Agent-automated</text>
+      <line x1="880" x2="880" y1="24" y2="226" stroke="#0d0d0d" stroke-width="1.6" stroke-dasharray="5 4"/>
+      <text x="880" y="16" text-anchor="end" font-size="13.5" font-weight="600" fill="#0d0d0d">Hardware bound</text>
+      <text class="tl" x="880" y="244" text-anchor="middle">≈ 5.8×</text>
+      <g clip-path="url(#ra-clip)"><line class="ra-head" x1="691.1" x2="872" y1="104" y2="104" stroke="#c2410c" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#kp)"/></g>
+      <text class="ra-headt" x="782" y="95" text-anchor="middle" font-size="13" font-weight="600" fill="#c2410c">3.0× headroom</text><text class="ra-headt2" x="782" y="123" text-anchor="middle" font-size="11.5" fill="#c2410c">far from the physical limit</text>
+      <line x1="288.0" x2="288.0" y1="62" y2="104" stroke="#0d0d0d" stroke-width="1.2"/><line x1="681.1" x2="681.1" y1="62" y2="104" stroke="#0d0d0d" stroke-width="1.2"/>
+      <rect class="ra-bar" x="331.2" y="164" width="273.7" height="12" rx="6" fill="#3b4b8f" fill-opacity=".22"/><line x1="331.2" x2="331.2" y1="160" y2="180" stroke="#3b4b8f" stroke-width="2"/>
+      <text class="src" x="331.2" y="155" text-anchor="middle" style="font-size:11.5px;fill:var(--accent)">1.1×</text><text class="src ra-hi" x="604.9" y="155" text-anchor="middle" style="font-size:11.5px;fill:var(--accent)">1.73×</text>
+      <line x1="681.1" x2="681.1" y1="112" y2="170" stroke="#0d0d0d" stroke-dasharray="2 3"/><circle class="ra-ghost" cx="681.1" cy="170" r="6" fill="#fff" stroke="#0d0d0d" stroke-width="1.5" stroke-dasharray="2.5 2"/>
+      <rect class="ra-hl" x="596" y="158" width="275" height="24" rx="12" fill="#c2410c" fill-opacity=".09"/>
+      <line class="ra-gap" x1="612.9" x2="674.1" y1="170" y2="170" stroke="#c2410c" stroke-width="4"/><line class="ra-gapflow" x1="612.9" x2="674.1" y1="170" y2="170" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 9"/><text class="ra-gapt" x="695.1" y="175" font-size="13" font-weight="600" fill="#c2410c">best agent: ≈ 11% TPS gap</text>
+      <circle cx="288.0" cy="104" r="7" fill="#0d0d0d"/><circle cx="681.1" cy="104" r="7" fill="#0d0d0d"/><circle class="ra-dot" cx="604.9" cy="170" r="7" fill="#3b4b8f"/>
+      <text x="288.0" y="16" text-anchor="middle" font-size="13.5" font-weight="600" fill="#0d0d0d">SGLang</text><text x="288.0" y="33" text-anchor="middle" font-size="12" fill="#5a5a5a">545 TPS · 1×</text><rect x="248.0" y="42" width="80" height="17" rx="8.5" fill="#fff" stroke="#0d0d0d"/><text x="288.0" y="54.5" text-anchor="middle" font-size="10" font-weight="600" letter-spacing=".04em" fill="#0d0d0d">GENERAL</text>
+      <text x="681.1" y="16" text-anchor="middle" font-size="13.5" font-weight="600" fill="#0d0d0d">SGLang low-latency path</text><text x="681.1" y="33" text-anchor="middle" font-size="12" fill="#5a5a5a">1,056 TPS · 1.94×</text><rect x="641.1" y="42" width="80" height="17" rx="8.5" fill="#0d0d0d" stroke="#0d0d0d"/><text x="681.1" y="54.5" text-anchor="middle" font-size="10" font-weight="600" letter-spacing=".04em" fill="#fff">CUSTOMIZED</text>
+      <text x="497.7" y="200" text-anchor="end" font-size="13" font-weight="600" fill="#3b4b8f">Agents, 8 h · 1.1× – 1.73×</text><rect x="505.7" y="187" width="80" height="17" rx="8.5" fill="#3b4b8f"/><text x="545.7" y="199" text-anchor="middle" font-size="10" font-weight="600" letter-spacing=".04em" fill="#fff">CUSTOMIZED</text>
+    </svg>
+  </figure>
+  </section>
+
+
+</section>
+
+<!-- ================= 2 how to use ================= -->
+<section class="sec" id="use">
+  <div class="sec-h big"><span class="no">02</span><h2>Get Started</h2></div>
+  <section class="offer call offer-sec" aria-labelledby="call-h">
+    <div class="offer-grid call-grid">
+      <h2 class="tldr-k offer-k" id="call-h">What we call for</h2><a class="traj-cta offer-more" href="#howto"><span class="traj-cta-txt">How to submit</span><svg class="traj-cta-arr" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10h11M10.5 5l5 5-5 5"/></svg></a>
+      <div class="call-i"><a class="pv-a" href="#use"><figure class="pv"><span class="pv-no">1</span><svg class="il" viewBox="0 0 240 150" role="img" aria-label="A leaderboard; your model joins it as a new row."><defs><linearGradient id="cg1" x1="0" x2="1"><stop offset="0" stop-color="#dbe6fd"/><stop offset="1" stop-color="#a9c2f7"/></linearGradient><linearGradient id="cg1g" x1="0" x2="1"><stop offset="0" stop-color="#cdd8ee"/><stop offset="1" stop-color="#e6ecf6"/></linearGradient><filter id="cs1" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#0b1b3f" flood-opacity=".14"/></filter></defs><rect x="34" y="12" width="172" height="90" rx="12" class="cv-panel"/><text class="cv-h" x="48" y="29">LEADERBOARD</text><text class="cv-rk" x="50" y="48">1</text><circle cx="66" cy="44" r="7.5" class="cv-lg"/><image href="assets/img/anthropic.svg" x="61" y="39" width="10" height="10"/><rect x="80" y="40.5" width="108" height="7" rx="3.5" fill="url(#cg1g)"/><text class="cv-rk" x="50" y="66">2</text><circle cx="66" cy="62" r="7.5" class="cv-lg"/><image href="assets/img/openai.svg" x="61" y="57" width="10" height="10"/><rect x="80" y="58.5" width="94" height="7" rx="3.5" fill="url(#cg1g)"/><text class="cv-rk" x="50" y="84">3</text><circle cx="66" cy="80" r="7.5" class="cv-lg"/><image href="assets/img/google.svg" x="61" y="75" width="10" height="10"/><rect x="80" y="76.5" width="80" height="7" rx="3.5" fill="url(#cg1g)"/><g filter="url(#cs1)"><rect x="24" y="100" width="192" height="34" rx="11" class="cv-float"/></g><circle cx="44" cy="117" r="9" fill="url(#cg1)"/><path d="M44 112.5v9M39.5 117h9" stroke="#1557e6" stroke-width="2" stroke-linecap="round"/><text class="cv-you" x="60" y="121">Your model</text><rect x="126" y="113" width="78" height="8" rx="4" fill="url(#cg1)"/></svg><figcaption><b>New models</b><span>join the leaderboard</span></figcaption></figure></a><p class="call-lead">If you work on <b>foundation models</b>, run yours on the task and <em>join the leaderboard</em></p></div><div class="call-i"><a class="pv-a" href="#howto"><figure class="pv"><span class="pv-no">2</span><svg class="il" viewBox="0 0 240 150" role="img" aria-label="On the same task, your harness or tools versus the original harness: the longer bar shows the gain."><defs><linearGradient id="cg2" x1="0" x2="1"><stop offset="0" stop-color="#dbe6fd"/><stop offset="1" stop-color="#a9c2f7"/></linearGradient></defs><rect x="82" y="14" width="76" height="18" rx="9" class="cv-chip"/><text class="cv-chipt" x="120" y="26" text-anchor="middle">SAME TASK</text><rect x="20" y="44" width="200" height="28" rx="14" class="cv-trk0"/><rect x="20" y="44" width="136" height="28" rx="14" class="cv-fill0"/><g class="cv-i0" transform="translate(30 52)"><path d="M6 1 11 3.5v5L6 11 1 8.5v-5z"/><path d="M1 3.5 6 6l5-2.5M6 6v5"/></g><text class="cv-l0" x="47" y="62">Original harness</text><rect x="20" y="90" width="200" height="28" rx="14" class="cv-trk1"/><rect x="20" y="90" width="200" height="28" rx="14" fill="url(#cg2)"/><g class="cv-i1" transform="translate(196 98)"><path d="M1 10 5 6l2.5 2.5L12 3.5"/><path d="M8.5 3.5H12V7"/></g><g class="cv-i1" transform="translate(30 98)"><path d="M8.6 1.3a3 3 0 0 0-3.7 3.9L1.2 8.9a1.2 1.2 0 0 0 1.7 1.7l3.7-3.7a3 3 0 0 0 3.9-3.7L8.7 5 7 3.3z"/></g><text class="cv-l1" x="47" y="108">Your harness / tools</text><path class="cv-base" d="M156 74v44"/><rect x="160" y="73" width="44" height="16" rx="8" class="cv-gain"/><text class="cv-gaint" x="182" y="85" text-anchor="middle">+gain</text></svg><figcaption><b>New harnesses &amp; utils</b><span>beat the original harness</span></figcaption></figure></a><p class="call-lead">If you work on <b>harnesses or RSI for infra</b>, plug in your harness or tools and <em>show the gain over the original harness</em></p></div><div class="call-i"><a class="pv-a" href="#results"><figure class="pv"><span class="pv-no">3</span><svg class="il" viewBox="0 0 240 150" role="img" aria-label="A human expert and an agent together push past the current 1,056 TPS upper bound."><defs><linearGradient id="cg3" x1="0" x2="1"><stop offset="0" stop-color="#dbe6fd"/><stop offset="1" stop-color="#a9c2f7"/></linearGradient></defs><circle cx="102" cy="52" r="25" class="cv-av0"/><g transform="translate(90 39)" class="cv-ic"><circle cx="12" cy="8" r="5.5"/><path d="M2 27c1.5-6 5.5-9 10-9s8.5 3 10 9"/></g><circle cx="140" cy="52" r="25" fill="url(#cg3)" class="cv-av1"/><g transform="translate(127 39)" class="cv-ic1"><rect x="3" y="7" width="20" height="16" rx="4"/><path d="M13 7V3"/><circle cx="13" cy="2" r="1.6"/><circle cx="9" cy="15" r="1.6" class="cv-ic1f"/><circle cx="17" cy="15" r="1.6" class="cv-ic1f"/></g><rect x="30" y="100" width="180" height="10" rx="5" class="cv-trk1"/><rect x="30" y="100" width="164" height="10" rx="5" fill="url(#cg3)"/><path class="cv-bound" d="M150 92v26"/><text class="cv-bt" x="150" y="130" text-anchor="middle">1,056 TPS today</text><path class="cv-push" d="M198 105h12M205 100l5 5-5 5"/></svg><figcaption><b>New human-agent hybrids</b><span>raise the upper bound</span></figcaption></figure></a><p class="call-lead">If you are <b>a CUDA expert</b>, work with your agent to <em>raise the human-agent hybrid upper bound</em></p></div>
+    </div>
+  </section>
+  <section class="pcard ez" id="easy" aria-labelledby="ez-h">
+    <h3 id="ez-h">Easy-to-use</h3>
+    <p class="pcard-lead ez-lead">Bring <em>your agent</em>; the benchmark handles <mark>the rest</mark>.</p>
+    <ul class="ez-grid">
+      <li><div class="ez-head"><span class="ez-i"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3"/></svg></span><b>Bring your own model and harness</b></div>
+        <div class="ez-vis ez-byo">
+          <div class="byo-in">
+            <div class="ez-col"><em>harness</em><span class="pill">Claude Code</span><span class="pill">Codex</span><span class="pill">+3 more</span><span class="pill add">+ yours</span></div>
+            <div class="ez-col"><em>model</em><span class="pill"><img src="assets/img/anthropic.svg" alt="" width="14" height="14"> Anthropic</span><span class="pill"><img src="assets/img/openai.svg" alt="" width="14" height="14"> OpenAI</span><span class="pill"><img src="assets/img/deepseek.svg" alt="" width="14" height="14"> <img src="assets/img/kimi.svg" alt="" width="14" height="14"> Volcano Ark</span><span class="pill add">+ yours</span></div>
+          </div>
+          <svg class="byo-arrow" viewBox="0 0 40 20" aria-hidden="true"><path d="M2 10h32M28 4l7 6-7 6" fill="none" stroke="#1557e6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 3"/></svg>
+          <div class="hb-box"><span class="hb-k"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/></svg> Harbor image</span><span class="hb-slot">harness</span><span class="hb-slot">model endpoint</span><span class="hb-fixed">task · toolchain · verifier</span></div>
+        </div>
+        <span class="ez-t">Plug a new agent CLI or model endpoint into the Harbor image with one config file; five harnesses are already inside.</span></li>
+      <li><div class="ez-head"><span class="ez-i"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-5-6-5M12 19h8"/></svg></span><b>One-liner setup &amp; run</b></div>
+        <div class="ez-vis ez-term">
+          <div class="term-bar"><i></i><i></i><i></i><span>Harbor task · Docker</span></div>
+          <code><span class="pr">$</span> ufb run --target dsv41f --harness codex-continue --llm openai-api --mode full</code>
+          <code class="ok">✓ image &nbsp;✓ data &nbsp;✓ keys &nbsp;✓ GPUs</code>
+          <code class="dim">→ agent 8 h → separate verifier → reward.json</code>
+        </div>
+        <span class="ez-t">Packaged as a standard <span class="pn">Harbor</span> task: toolchain, harnesses and task are frozen into Docker images, so the GPU host needs no manual setup.</span></li>
+      <li><div class="ez-head"><span class="ez-i"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/><path d="M12 12v6M9.5 15.5L12 18l2.5-2.5"/></svg></span><b>No suitable GPU? Rent them</b></div>
+        <div class="ez-vis ez-be">
+          <span class="hb-k solo"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/></svg> Harbor container</span>
+          <svg class="be-fork" viewBox="0 0 160 36" aria-hidden="true"><path d="M80 0v10M80 10C80 22 34 18 34 36M80 10c0 12 46 8 46 26" fill="none" stroke="#9a9a9a" stroke-width="1.6"/></svg>
+          <div class="be-row"><span class="be">Docker<small>your GPU server</small></span><span class="be cloud"><span class="be-cl">Cloud GPUs</span><span class="be-ex"><img src="https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/modal.svg" alt="" width="14" height="14">Modal</span><small>or any other provider</small></span></div>
+        </div>
+        <span class="ez-t">The same container runs on rented cloud GPUs, for example <span class="pn">Modal</span>, billed by the second.</span></li>
+      <li><div class="ez-head"><span class="ez-i"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><b>Long-horizon task, but acceptable cost</b></div>
+        <div class="ez-vis ez-cost">
+          <div class="cost-line"><span class="cost-moon">☾ overnight</span><span class="seg agent">agent 8 h</span><span class="seg ver">verify ≈ 45 min</span></div>
+          <div class="cost-row"><span class="cost-chip"><em>Model API equivalent</em>avg ≈ $68<small>13 shown runs; $2–133 (closed ≈ $105, open ≈ $35); durations vary</small></span><span class="cost-plus">+</span><span class="cost-chip"><em>GPU rent</em>$0 – ≈ $260<small>$0 on your own GPUs; ≈ $240–260 on Modal</small></span></div>
+        </div>
+        <span class="ez-t">A run fits overnight: 8 hours of agent work plus about 45 minutes of verification, with both GPU rent and API spend bounded per trial.</span></li>
+    </ul>
+  </section>
+  <section class="pcard howto" id="howto" aria-labelledby="howto-h">
+    <h3 id="howto-h">How-to-use</h3>
+  <div class="ax-m" aria-hidden="true">
+    <div class="axm-c axm-in">
+      <span class="axm-k">Input · you bring</span>
+      <b class="axm-t">Your agent</b>
+      <div class="axm-tps"><span class="axm-chip"><em>Harness</em>Claude Code, Codex, Kimi Code, your own</span><span class="axm-chip"><em>Model endpoint</em>API key or subscription</span></div>
+    </div>
+    <i class="axm-dn"></i>
+    <div class="axm-c axm-task">
+      <span class="axm-k axm-blue">The benchmark · we provide</span>
+      <b class="axm-t axm-serif">Ultra<span class="uf">fast</span>-Bench task</b>
+      <div class="axm-tps">
+        <div class="axm-tp"><small>Start · unfused SGLang</small><b>~500 <i>TPS</i></b><span class="axm-bar" style="--w:48%"></span></div>
+        <div class="axm-tp axm-goal"><small>Goal · same outputs</small><b>~1,000 <i>TPS</i></b><span class="axm-bar" style="--w:96%"></span></div>
+      </div>
+      <div class="axm-tags"><span>agent · 8 h</span><span>4 GPUs</span><span>no human</span><span>isolated Harbor container</span><span>Docker / Modal</span></div>
+    </div>
+    <i class="axm-dn"></i>
+    <div class="axm-c axm-out">
+      <span class="axm-k axm-green">Output · you get</span>
+      <div class="axm-tags axm-tags-g"><span>Engine</span><span>Public verification</span><span>Trajectory &amp; usage</span></div>
+    </div>
+    <i class="axm-dn axm-sub"><span>Submit engine + trajectory</span></i>
+    <div class="axm-c axm-ver">
+      <span class="axm-k">Official verification · run by us</span>
+      <ol class="axm-steps"><li><b>1</b>Trusted copies<small>clean rebuild</small></li><li><b>2</b>Hidden checks<small>held-out prompts</small></li><li><b>3</b>Our timing<small>slowest rank</small></li><li class="axm-score"><b>★</b>Score N.NN×<small>0 if any check fails</small></li></ol>
+    </div>
+  </div>
+  <figure class="arch ax" aria-label="Ultrafast-Bench in one picture. Input: your agent, a harness CLI plus a model endpoint. The Ultrafast-Bench task gives the agent 8 hours on 4 GPUs to make a correct but slow DeepSeek-V4.1-Flash engine faster, with public tests and tools; Harbor runs it on Docker or Modal. Output: the edited engine, a public self-check report and the trajectory. Submit the engine and trajectory; we verify privately with trusted copies, hidden data and our own timing, and publish the score.">
+    <div class="ax-io">
+      <div class="ax-col ax-in">
+        <span class="ax-k">Input · you bring</span>
+        <b class="ax-t"><svg class="ix" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12v10H6z M9.5 12.5h.01 M14.5 12.5h.01 M12 8V5 M3.5 12v3 M20.5 12v3"/></svg>Your agent</b>
+        <svg class="ax-agv" viewBox="0 0 220 96" role="img" aria-label="Your agent is a harness, a coding-agent command-line tool, driving a model through its endpoint.">
+          <rect class="g-win" x="4" y="10" width="112" height="76" rx="8"/>
+          <path class="g-bar" d="M4 18a8 8 0 0 1 8-8h96a8 8 0 0 1 8 8v8H4z"/>
+          <circle class="g-dot" cx="14" cy="18" r="2"/><circle class="g-dot" cx="21" cy="18" r="2"/><circle class="g-dot" cx="28" cy="18" r="2"/>
+          <path class="g-pr" d="M14 38l5 4-5 4"/><rect class="g-ln g-ln-a" x="24" y="40" width="42" height="4" rx="2"/>
+          <rect class="g-ln" x="14" y="54" width="78" height="4" rx="2"/><rect class="g-ln" x="14" y="64" width="56" height="4" rx="2"/><rect class="g-cur" x="14" y="73" width="6" height="7" rx="1"/>
+          <text class="g-t" x="60" y="94" text-anchor="middle" dy="8">harness</text>
+          <path class="g-wire" d="M120 40h40"/><path class="g-wire" d="M160 56h-40"/>
+          <path class="g-head" d="M156 36l5 4-5 4"/><path class="g-head" d="M124 52l-5 4 5 4"/>
+          <path class="g-cloud" d="M168 66h36a10 10 0 0 0 1-20 14 14 0 0 0-27-4 11 11 0 0 0-10 24z"/>
+          <text class="g-t" x="187" y="94" text-anchor="middle" dy="8">model</text>
+        </svg>
+        <div class="ax-item"><b><svg class="ix" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z M7.5 9.5l3 2.5-3 2.5 M12.5 15h4"/></svg>Harness</b><span class="ax-cap">Claude Code · Codex · Kimi Code · dsh · ZCode · your own</span></div>
+        <div class="ax-item"><b><svg class="ix" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z M10 13.5h4"/></svg>Model endpoint</b><span class="ax-cap">API key or subscription</span></div>
+      </div>
+      <i class="ax-arr" aria-hidden="true"></i>
+      <div class="ax-col ax-task">
+        <span class="ax-k">The benchmark · we provide</span>
+        <b class="ax-t">Ultra<span class="uf">fast</span>-Bench task</b>
+        <div class="ax-prob" role="img" aria-label="The task: start from a correct but slow DeepSeek-V4.1-Flash engine built from unfused SGLang kernels, about 1,400 kernel launches per round, about 500 tokens per second. The agent works for 8 hours on 4 GPUs with no human. The goal is an ultrafast low-latency engine with the same outputs and fewer, fused kernels, aiming at about 1,000 tokens per second.">
+          <div class="ax-pb ax-pb-a">
+            <span class="ax-pk">Start · DeepSeek-V4.1</span>
+            <b>Unfused SGLang engine</b>
+            <svg class="ax-kern" viewBox="0 0 150 29" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="6" height="7" rx="1"/><rect x="9" y="0" width="7" height="7" rx="1"/><rect x="21" y="0" width="4" height="7" rx="1"/><rect x="28" y="0" width="9" height="7" rx="1"/><rect x="40" y="0" width="6" height="7" rx="1"/><rect x="51" y="0" width="4" height="7" rx="1"/><rect x="60" y="0" width="5" height="7" rx="1"/><rect x="68" y="0" width="4" height="7" rx="1"/><rect x="76" y="0" width="7" height="7" rx="1"/><rect x="86" y="0" width="5" height="7" rx="1"/><rect x="94" y="0" width="9" height="7" rx="1"/><rect x="107" y="0" width="4" height="7" rx="1"/><rect x="116" y="0" width="4" height="7" rx="1"/><rect x="123" y="0" width="9" height="7" rx="1"/><rect x="135" y="0" width="9" height="7" rx="1"/><rect x="0" y="11" width="4" height="7" rx="1"/><rect x="7" y="11" width="4" height="7" rx="1"/><rect x="16" y="11" width="5" height="7" rx="1"/><rect x="25" y="11" width="7" height="7" rx="1"/><rect x="35" y="11" width="9" height="7" rx="1"/><rect x="47" y="11" width="9" height="7" rx="1"/><rect x="60" y="11" width="9" height="7" rx="1"/><rect x="74" y="11" width="5" height="7" rx="1"/><rect x="82" y="11" width="9" height="7" rx="1"/><rect x="96" y="11" width="5" height="7" rx="1"/><rect x="105" y="11" width="4" height="7" rx="1"/><rect x="114" y="11" width="4" height="7" rx="1"/><rect x="123" y="11" width="4" height="7" rx="1"/><rect x="132" y="11" width="5" height="7" rx="1"/><rect x="141" y="11" width="9" height="7" rx="1"/><rect x="0" y="22" width="6" height="7" rx="1"/><rect x="10" y="22" width="9" height="7" rx="1"/><rect x="23" y="22" width="6" height="7" rx="1"/><rect x="33" y="22" width="5" height="7" rx="1"/><rect x="41" y="22" width="5" height="7" rx="1"/><rect x="49" y="22" width="9" height="7" rx="1"/><rect x="62" y="22" width="9" height="7" rx="1"/><rect x="75" y="22" width="6" height="7" rx="1"/><rect x="86" y="22" width="7" height="7" rx="1"/><rect x="97" y="22" width="9" height="7" rx="1"/><rect x="109" y="22" width="4" height="7" rx="1"/><rect x="118" y="22" width="7" height="7" rx="1"/><rect x="128" y="22" width="6" height="7" rx="1"/><rect x="137" y="22" width="7" height="7" rx="1"/></svg>
+            <span class="ax-pm"><b class="ax-tps">~500 <i>TPS</i></b>correct but slow</span>
+          </div>
+          <div class="ax-pmid" aria-hidden="true">
+            <svg viewBox="0 0 46 40"><rect class="pa" x="11" y="9" width="24" height="21" rx="6"/><circle class="pe" cx="19" cy="19" r="1.8"/><circle class="pe" cx="27" cy="19" r="1.8"/><path class="pl" d="M23 9V5"/><circle class="pa" cx="23" cy="3.6" r="1.5"/></svg>
+            <span><b>agent · 8 h</b>4 GPUs<br>no human</span>
+            <i></i>
+          </div>
+          <div class="ax-pb ax-pb-b">
+            <span class="ax-pk">Goal · optimized</span>
+            <b>Ultrafast low-latency engine</b>
+            <svg class="ax-kern" viewBox="0 0 150 29" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="62" height="7" rx="1"/><rect x="66" y="0" width="38" height="7" rx="1"/><rect x="108" y="0" width="42" height="7" rx="1"/><rect x="0" y="11" width="96" height="7" rx="1"/><rect x="100" y="11" width="50" height="7" rx="1"/><rect x="0" y="22" width="44" height="7" rx="1"/><rect x="48" y="22" width="70" height="7" rx="1"/><rect x="122" y="22" width="28" height="7" rx="1"/></svg>
+            <span class="ax-pm"><b class="ax-tps">~1,000 <i>TPS</i></b>same outputs</span>
+          </div>
+        </div>
+        <svg class="ax-vis" viewBox="0 0 418 186" role="img" aria-label="The task runs in an isolated container packaged as a Harbor task: inside are the agent, the Skill for faster iteration we provide (A/B test, graph profile, fast gate, speed-of-light bound) and the persistent engine they work on, which keeps the weights loaded. All traffic leaves through a logged proxy: the model API and the internet are reachable, known answer sources are blocked.">
+          <rect class="v-cont" x="10" y="26" width="274" height="148" rx="10"/>
+          <g class="v-rib"><line x1="16" y1="48" x2="16" y2="170"/><line x1="22" y1="48" x2="22" y2="170"/><line x1="272" y1="48" x2="272" y2="170"/><line x1="278" y1="48" x2="278" y2="170"/></g>
+          <path class="v-band" d="M10 36a10 10 0 0 1 10-10h254a10 10 0 0 1 10 10v12H10z"/>
+          <g class="v-bandt" transform="translate(22 31)"><path d="M6 0.5 11.5 3.5v6L6 12.5 0.5 9.5v-6z M0.5 3.5 6 6.5l5.5-3 M6 6.5v6" fill="none" stroke-width="1.1" stroke-linejoin="round"/></g>
+          <text class="v-bandl" x="40" y="41">HARBOR TASK · ISOLATED CONTAINER</text>
+          <g transform="translate(40 86)">
+            <rect class="v-agent" x="0" y="0" width="46" height="40" rx="11"/>
+            <circle class="v-eye" cx="16" cy="19" r="3.2"/><circle class="v-eye" cx="30" cy="19" r="3.2"/>
+            <path class="v-ant" d="M23 0v-7"/><circle class="v-antc" cx="23" cy="-9" r="2.4"/>
+            <text class="v-al" x="23" y="56" text-anchor="middle">agent</text>
+          </g>
+          <path class="v-flow" d="M94 106h14"/><path class="v-flow" d="M106 102l4 4-4 4"/>
+          <rect class="v-kit" x="110" y="56" width="166" height="86" rx="10"/><g transform="translate(116 66)"><rect class="v-tile" width="74" height="33" rx="7"/><g class="v-ic" transform="translate(31 3.5) scale(.86)"><rect x="0.5" y="1.5" width="5" height="11" rx="1.2"/><rect x="8.5" y="1.5" width="5" height="11" rx="1.2"/></g><text class="v-tl" x="37" y="28" text-anchor="middle">A/B</text></g><g transform="translate(196 66)"><rect class="v-tile" width="74" height="33" rx="7"/><g class="v-ic" transform="translate(31 3.5) scale(.86)"><path d="M1 13h12M3 10V6M7 10V2M11 10V7"/></g><text class="v-tl" x="37" y="28" text-anchor="middle">graph profile</text></g><g transform="translate(116 103)"><rect class="v-tile" width="74" height="33" rx="7"/><g class="v-ic" transform="translate(31 3.5) scale(.86)"><path d="M8 0.5 2.5 8H7l-1 5.5L11.5 6H7z"/></g><text class="v-tl" x="37" y="28" text-anchor="middle">fast gate</text></g><g transform="translate(196 103)"><rect class="v-tile" width="74" height="33" rx="7"/><g class="v-ic" transform="translate(31 3.5) scale(.86)"><path d="M1 12a6 6 0 0 1 12 0M7 12l3.5-5M0.5 12h13"/></g><text class="v-tl" x="37" y="28" text-anchor="middle">SOL bound</text></g><g class="v-kitp"><rect x="118" y="49.5" width="72" height="13" rx="6.5"/><path transform="translate(122 51.2) scale(.42)" d="M14.5 6.5a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3l8.5-8.5a4 4 0 0 0-2-2z"/><text x="159" y="59" text-anchor="middle">SKILL</text></g><path class="v-kita" d="M193 142v5M190 144.5l3 3 3-3"/><g class="v-eng"><rect x="110" y="149" width="166" height="21" rx="7"/><path d="M121 155.5a4.2 4.2 0 1 1-1.2 5.8M121 152.6v3.2h3.2" /><text x="132" y="163.2">persistent engine</text></g>
+          <rect class="v-port" x="279" y="98" width="10" height="16" rx="2"/>
+          <path class="v-ok" d="M289 106h12"/>
+          <g transform="translate(302 92)"><path class="v-shield" d="M11 1 21 5v8c0 6-4.5 10.5-10 13C5.5 23.5 1 19 1 13V5z"/><path class="v-shield-l" d="M6 10h10M6 14h10M6 18h6"/></g>
+          <text class="v-pl" x="313" y="132" text-anchor="middle">logged</text><text class="v-pl" x="313" y="142" text-anchor="middle">proxy</text>
+          <path class="v-ok" d="M325 100C336 100 336 52 348 52"/>
+          <path class="v-ok" d="M325 106h23"/>
+          <path class="v-no" d="M325 112C336 112 336 158 344 158"/>
+          <g transform="translate(350 36)"><path class="v-cloud" d="M2 26h26a7 7 0 0 0 0-14 10 10 0 0 0-19-3A8 8 0 0 0 2 26z"/><text class="v-cl" x="16" y="38" text-anchor="middle">model API</text></g>
+          <g transform="translate(352 94)"><circle class="v-globe v-globe-ok" cx="12" cy="12" r="11"/><path class="v-globe-l v-globe-ok" d="M1 12h22M12 1c-4 3.2-4 18.8 0 22M12 1c4 3.2 4 18.8 0 22"/><text class="v-cl" x="12" y="36" text-anchor="middle">internet</text></g>
+          <g transform="translate(350 148)"><rect class="v-ans" x="0" y="0" width="22" height="18" rx="3"/><path class="v-ans-l" d="M8 5 4.5 9 8 13M14 5l3.5 4L14 13"/><g class="v-x" transform="translate(16 -4)"><path d="M0 0l9 9M9 0L0 9"/></g><text class="v-cl v-cln" x="11" y="30" text-anchor="middle">known answers</text></g>
+        </svg>
+        <div class="ax-floor">
+          <span class="ax-floor-l">runs on</span>
+          <span class="ax-fl"><span class="g-logo g-logo-docker" aria-hidden="true"></span>Docker<i class="ax-dot" title="Available"></i></span>
+          <span class="ax-fl"><span class="g-logo g-logo-modal" aria-hidden="true"></span>Modal<i class="ax-dot" title="Available"></i></span>
+        </div>
+      </div>
+      <i class="ax-arr" aria-hidden="true"></i>
+      <div class="ax-col ax-out">
+        <span class="ax-k">Output · you get</span>
+        <b class="ax-t"><svg class="ix" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z M4 7.5 12 12l8-4.5 M12 12v9"/></svg>Your result</b>
+        <div class="ax-item ax-vi"><b><svg class="ix" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v10 M6 14a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M18 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M18 9c0 5-12 2-12 5"/></svg>Engine</b><svg class="ax-kern ax-kern-g" viewBox="0 0 150 29" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="62" height="7" rx="1"/><rect x="66" y="0" width="38" height="7" rx="1"/><rect x="108" y="0" width="42" height="7" rx="1"/><rect x="0" y="11" width="96" height="7" rx="1"/><rect x="100" y="11" width="50" height="7" rx="1"/><rect x="0" y="22" width="44" height="7" rx="1"/><rect x="48" y="22" width="70" height="7" rx="1"/><rect x="122" y="22" width="28" height="7" rx="1"/></svg><span class="ax-cap">optimized runtime · scored</span></div>
+        <div class="ax-item ax-vi"><b><svg class="ix" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z M8.5 9l1.5 1.5L13 7.5 M8.5 15l1.5 1.5 3-3"/></svg>Public verification</b><svg class="ax-mini m-hv" viewBox="0 0 170 58" role="img" aria-label="A separate Harbor verifier container that we provide runs the public tests."><rect class="h-cont" x="1" y="1" width="168" height="56" rx="7"/><g class="h-rib"><line x1="5.5" y1="19" x2="5.5" y2="54"/><line x1="164.5" y1="19" x2="164.5" y2="54"/></g><path class="h-band" d="M1 8a7 7 0 0 1 7-7h154a7 7 0 0 1 7 7v10H1z"/><g class="h-bandt" transform="translate(9 4.2) scale(.82)"><path d="M6 0.5 11.5 3.5v6L6 12.5 0.5 9.5v-6z M0.5 3.5 6 6.5l5.5-3 M6 6.5v6" fill="none" stroke-width="1.2" stroke-linejoin="round"/></g><text class="h-bandl" x="24" y="13">HARBOR VERIFIER · SEPARATE</text><rect class="m-ok" x="15" y="29" width="14" height="14" rx="3"/><path class="m-tick" d="M18.4 36.2l2.6 2.6 4.6-5.2"/><rect class="m-ok" x="34" y="29" width="14" height="14" rx="3"/><path class="m-tick" d="M37.4 36.2l2.6 2.6 4.6-5.2"/><rect class="m-ok" x="53" y="29" width="14" height="14" rx="3"/><path class="m-tick" d="M56.4 36.2l2.6 2.6 4.6-5.2"/><text class="h-lab" x="77" y="40">public tests</text></svg><span class="ax-cap">provided by us</span></div>
+        <div class="ax-item ax-vi"><b><svg class="ix" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>Trajectory &amp; usage</b><svg class="ax-mini m-trj" viewBox="0 0 150 24" aria-hidden="true"><rect class="m-ba" x="0" y="3" width="5" height="5" rx="1"/><rect class="m-bc" x="7" y="17" width="8" height="5" rx="1"/><rect class="m-ba" x="17" y="3" width="16" height="5" rx="1"/><rect class="m-ba" x="35" y="3" width="16" height="5" rx="1"/><rect class="m-bb" x="53" y="10" width="12" height="5" rx="1"/><rect class="m-ba" x="67" y="3" width="16" height="5" rx="1"/><rect class="m-bc" x="85" y="17" width="5" height="5" rx="1"/><rect class="m-bc" x="92" y="17" width="16" height="5" rx="1"/><rect class="m-ba" x="110" y="3" width="12" height="5" rx="1"/><rect class="m-ba" x="124" y="3" width="5" height="5" rx="1"/><rect class="m-bc" x="131" y="17" width="16" height="5" rx="1"/></svg><span class="ax-cap">calls · tokens · cost</span></div>
+      </div>
+    </div>
+    <div class="ax-sub"><div class="arch-link ax-sub-l"><svg viewBox="0 0 20 28" aria-hidden="true"><path d="M10 2v22M4 18l6 7 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Submit</b><span>engine + trajectory</span></div></div>
+    <div class="arch-priv">
+      <span class="arch-tag arch-tag-priv"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Official verification · verifier-only <code>NMB_HIDDEN</code>, run by us</span>
+      <div class="arch-flow">
+        <div class="arch-step arch-hid ax-vi"><b><svg class="ix" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>1 · Trusted copies</b><svg class="ax-mini m-tru" viewBox="0 0 150 24" aria-hidden="true"><path class="m-doc" d="M4 3h9l5 5v13h-14z"/><path class="m-doc" d="M13 3v5h5"/><path class="m-doc" d="M26 3h9l5 5v13h-14z"/><path class="m-doc" d="M35 3v5h5"/><path class="m-doc" d="M48 3h9l5 5v13h-14z"/><path class="m-doc" d="M57 3v5h5"/><path class="m-arrow" d="M72 12h20M88 8l4 4-4 4"/><rect class="m-lockb" x="104" y="10" width="16" height="12" rx="2.5"/><path class="m-lock" d="M107.5 10V7.5a4.5 4.5 0 0 1 9 0V10"/></svg><span class="ax-cap">our tests · clean rebuild</span></div>
+        <i class="arch-to"></i>
+        <div class="arch-step arch-hid ax-vi"><b><svg class="ix" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M4 20 20 4"/></svg>2 · Hidden checks</b><svg class="ax-mini m-chk" viewBox="0 0 150 24" aria-hidden="true"><rect class="m-ok" x="1" y="5" width="14" height="14" rx="3"/><path class="m-tick" d="M4.4 12.2l2.6 2.6 4.6-5.2"/><rect class="m-ok" x="20" y="5" width="14" height="14" rx="3"/><path class="m-tick" d="M23.4 12.2l2.6 2.6 4.6-5.2"/><rect class="m-ok" x="39" y="5" width="14" height="14" rx="3"/><path class="m-tick" d="M42.4 12.2l2.6 2.6 4.6-5.2"/><text class="h-plus" x="61" y="17">+</text><rect class="m-hid" x="75" y="5" width="14" height="14" rx="3"/><path class="m-q" d="M79.7 10.2a2.3 2.3 0 1 1 3.2 2.2c-.7.4-1 .8-1 1.5M81.9 16.0v.1"/><rect class="m-hid" x="94" y="5" width="14" height="14" rx="3"/><path class="m-q" d="M98.7 10.2a2.3 2.3 0 1 1 3.2 2.2c-.7.4-1 .8-1 1.5M100.9 16.0v.1"/></svg><span class="ax-cap">public + held-out prompts</span></div>
+        <i class="arch-to"></i>
+        <div class="arch-step arch-hid ax-vi"><b><svg class="ix" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15z M12 13.5V10 M10 3h4 M18.5 6.5l1.5-1.5"/></svg>3 · Our timing</b><svg class="ax-mini m-tim" viewBox="0 0 150 24" aria-hidden="true"><rect class="m-rank" x="18" y="1" width="92" height="4" rx="2"/><rect class="m-rank" x="18" y="7" width="98" height="4" rx="2"/><rect class="m-slow" x="18" y="13" width="122" height="4" rx="2"/><rect class="m-rank" x="18" y="19" width="95" height="4" rx="2"/><path class="m-mark" d="M140 2v20"/><text class="m-txt" x="0" y="17">×4</text></svg><span class="ax-cap">timed by us · slowest rank</span></div>
+        <i class="arch-to"></i>
+        <div class="arch-step arch-out ax-vi"><b><svg class="ix" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z M8 6H5a3 3 0 0 0 3 4 M16 6h3a3 3 0 0 1-3 4 M12 13v4 M8.5 20h7 M10 17h4v3h-4z"/></svg>Leaderboard score</b><span class="ax-score">N.NN<i>× starter</i></span><span class="ax-cap">0 if any check fails</span></div>
+      </div>
+    </div>
+  </figure>
+  <div class="guide-h"><h4>Step-by-step guide</h4><span>start the run in 10 minutes</span></div>
+  <p class="guide-tip"><span class="gt-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 8h12v10H6z M9.5 12.5h.01 M14.5 12.5h.01 M12 8V5 M3.5 12v3 M20.5 12v3"/></svg></span><span class="gt-tx"><b>Let your agent do it:</b> refer to <a href="https://github.com/ultrafast-bench/ultrafast-bench/blob/main/docs/quickstart.md" target="_blank" rel="noopener"><code>docs/quickstart.md</code> ↗</a>. You provide the agent harness and a GPU environment (your own, or rented through Modal).</span></p>
+  <ol class="guide" data-path="docker" aria-label="Guideline: from setup to a scored trial">
+    <li class="g0">
+      <div class="g-head"><span class="g-n">0</span><h4>Choose where it runs</h4></div>
+      <div class="g-switch">
+        <button type="button" class="g-side" data-path="docker" aria-pressed="true">
+          <span class="g-side-k"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>Use your own GPU server</span>
+          <b><span class="g-logo g-logo-docker" aria-hidden="true"></span>Docker</b><span class="g-side-d">Your own GPUs with Docker</span><span class="g-sel">Selected</span>
+        </button>
+        <button type="button" class="g-toggle" role="switch" aria-checked="false" aria-label="Rent GPUs on Modal instead of your own server"><span class="g-knob"></span></button>
+        <button type="button" class="g-side" data-path="modal" aria-pressed="false">
+          <span class="g-side-k"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/></svg>Rent GPUs in the cloud</span>
+          <b><span class="g-logo g-logo-modal" aria-hidden="true"></span>Modal</b><span class="g-side-d">GPU sandboxes, billed by the second</span><span class="g-sel">Selected</span>
+        </button>
+      </div>
+    </li>
+    <li>
+      <div class="g-head"><span class="g-n">1</span><h4>Get the benchmark</h4><span class="g-t">once</span><span class="g-soon">private preview</span></div>
+      <pre class="cmd" data-only="docker"><code>git clone --recurse-submodules --shallow-submodules https://github.com/ultrafast-bench/ultrafast-bench.git
+cd ultrafast-bench
+pip install -e ".[docker]"                                      <span class="c"># ufb CLI + proxy + Harbor + hf</span>
+ufb setup --data-dir /data/ufb --site my-host                   <span class="c"># data, image, task, weight cache &amp; site config</span></code></pre>
+      <p class="g-ok" data-only="docker">Idempotent one-time setup — downloads data &amp; checkpoint, builds the weight cache locally, and writes <code>configs/sites/my-host.toml</code>. See <a href="https://github.com/ultrafast-bench/ultrafast-bench/blob/main/docs/quickstart.md" target="_blank" rel="noopener"><code>docs/quickstart.md</code></a> for manual steps.</p>
+      <pre class="cmd" data-only="modal"><code>git clone --recurse-submodules --shallow-submodules https://github.com/ultrafast-bench/ultrafast-bench.git
+cd ultrafast-bench
+pip install -e ".[modal]" && modal setup                              <span class="c"># Modal SDK + proxy support</span>
+bash scripts/run/harbor_modal.sh stage-hf --volume ufb-data \
+  --build-weights-cache --image ghcr.io/ultrafast-bench/ultrafast-bench:agents-aot-20261201</code></pre>
+      <p class="g-ok" data-only="modal">Data and weight cache are built straight into your Modal Volume (~4 min, ≈ $3.50).</p>
+    </li>
+    <li>
+      <div class="g-head"><span class="g-n">2</span><h4>Plug in your agent</h4><span class="g-t">harness × model</span></div>
+      <div class="ag-wrap" data-mode="use">
+      <div class="g-switch ag-switch">
+        <button type="button" class="g-side ag-side" data-mode="use" aria-pressed="true">
+          <span class="g-side-k"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Already supported</span>
+          <b>Use a supported one</b><span class="g-side-d">5 harnesses × 8 model profiles</span><span class="g-sel">Selected</span>
+        </button>
+        <button type="button" class="g-toggle ag-toggle" role="switch" aria-checked="false" aria-label="Add your own harness or model instead"><span class="g-knob"></span></button>
+        <button type="button" class="g-side ag-side" data-mode="own" aria-pressed="false">
+          <span class="g-side-k"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Bring your own</span>
+          <b>Add your own</b><span class="g-side-d">one small TOML per harness or model</span><span class="g-sel">Selected</span>
+        </button>
+      </div>
+      <div class="g-sub" data-mode-only="use">
+        <div class="ag-pick" id="ag-pick">
+          <div class="ag-row"><span class="ag-lab">Harness</span><div class="ag-chips" data-kind="h">
+            <button type="button" data-id="claude-code" data-apis="anthropic_messages"><img src="assets/img/anthropic.svg" alt="" width="16" height="16"><span class="ag-n">Claude Code</span></button>
+            <button type="button" data-id="codex-continue" data-apis="openai_responses chatgpt" aria-pressed="true"><img src="assets/img/openai.svg" alt="" width="16" height="16"><span class="ag-n">Codex</span></button>
+            <button type="button" data-id="kimi-code" data-apis="openai_chat_completions"><img src="assets/img/kimi.svg" alt="" width="16" height="16"><span class="ag-n">Kimi Code</span></button>
+            <button type="button" data-id="dsh" data-apis="openai_chat_completions"><img src="assets/img/deepseek.svg" alt="" width="16" height="16"><span class="ag-n">dsh</span></button>
+            <button type="button" data-id="zcode" data-apis="anthropic_messages"><img src="assets/img/zai.svg" alt="" width="16" height="16"><span class="ag-n">ZCode</span></button>
+          </div></div>
+          <div class="ag-row"><span class="ag-lab">Model</span><div class="ag-chips" data-kind="l">
+            <button type="button" data-id="openai-api" data-api="openai_responses" data-key="export OPENAI_API_KEY=... USB_OPENAI_MODEL=gpt-6.2-astra" aria-pressed="true"><img src="assets/img/openai.svg" alt="" width="16" height="16"><span class="ag-n">OpenAI API</span></button>
+            <button type="button" data-id="gpt-6-astra-chatgpt" data-api="chatgpt" data-key="# uses your Codex ChatGPT sign-in (~/.codex/auth.json)"><img src="assets/img/openai.svg" alt="" width="16" height="16"><span class="ag-n">Codex ChatGPT sub</span></button>
+            <button type="button" data-id="anthropic-api" data-api="anthropic_messages" data-key="export ANTHROPIC_API_KEY=... USB_ANTHROPIC_MODEL=claude-opus-5-5"><img src="assets/img/anthropic.svg" alt="" width="16" height="16"><span class="ag-n">Anthropic API</span></button>
+            <button type="button" data-id="claude-gateway" data-api="anthropic_messages" data-key="export CLAUDE_CODE_OAUTH_TOKEN=...   # or USB_CLAUDE_ENV_FILE=..."><img src="assets/img/anthropic.svg" alt="" width="16" height="16"><span class="ag-n">Claude sub / gateway</span></button>
+            <button type="button" data-id="ark-deepseek-v4.1-flash-max" data-api="openai_chat_completions" data-key="export ARK_API_KEY=..."><img src="assets/img/deepseek.svg" alt="" width="16" height="16"><span class="ag-n">DeepSeek V4.1 Flash</span></button>
+            <button type="button" data-id="ark-glm-5.4" data-api="anthropic_messages" data-key="export ARK_API_KEY=..."><img src="assets/img/zai.svg" alt="" width="16" height="16"><span class="ag-n">GLM 5.4</span></button>
+            <button type="button" data-id="ark-kimi-k3.1-pro-max" data-api="openai_chat_completions" data-key="export ARK_API_KEY=..."><img src="assets/img/kimi.svg" alt="" width="16" height="16"><span class="ag-n">Kimi K3.1 Pro</span></button>
+            <button type="button" data-id="openai-compatible" data-api="openai_chat_completions" data-key="export OPENAI_API_KEY=... USB_OPENAI_BASE_URL=... USB_OPENAI_MODEL=..."><svg class="ag-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></svg><span class="ag-n">Any OpenAI-compatible</span></button>
+          </div></div>
+        </div>
+        <pre class="cmd" data-only="docker"><code><span class="ag-key">export OPENAI_API_KEY=... USB_OPENAI_MODEL=gpt-6.2-astra</span>
+ufb run --target dsv41f --harness <span class="sel-h">codex-continue</span> --llm <span class="sel-l">openai-api</span> \
+  --site my-host --mode smoke --jobs-dir ./runs --job-name smoke --print</code></pre>
+        <p class="g-ok ag-note"><span class="ag-why"></span></p>
+        <div class="ag-modal" data-only="modal">
+          <div class="ag-modal-h"><b>On Modal, store your credentials once</b></div>
+          <p class="ag-modal-p">A Modal Secret or a private Volume, attached to the agent sandbox only.</p>
+          <pre class="cmd" data-cred="chatgpt" hidden><code><span class="c"># once: ChatGPT sign-in → a small private Volume (Codex refreshes and writes it back)</span>
+export CODEX_HOME=$(mktemp -d)
+codex -c 'cli_auth_credentials_store="file"' login
+modal volume create --version 2 my-codex-login
+modal volume put my-codex-login $CODEX_HOME/auth.json /auth.json
+<span class="c"># check</span>
+bash scripts/run/harbor_modal.sh agent --credential my-codex-login codex login status</code></pre>
+          <pre class="cmd" data-cred="claude" hidden><code><span class="c"># once: a 1-year subscription token → a Modal Secret (paste it in the dashboard)</span>
+claude setup-token
+<span class="c"># Modal → Secrets → my-claude-login: CLAUDE_CODE_OAUTH_TOKEN=&lt;token&gt;</span>
+<span class="c"># check</span>
+bash scripts/run/harbor_modal.sh agent --credential my-claude-login claude-code auth status</code></pre>
+          <pre class="cmd" data-cred="key"><code><span class="c"># once: your API key → a Modal Secret (or create it in the dashboard)</span>
+modal secret create ufb-agent-keys <span class="ag-mkey">OPENAI_API_KEY=... USB_OPENAI_MODEL=gpt-6.2-astra</span></code></pre>
+        </div>
+        <p class="ag-auth" data-only="docker"><code>ufb list</code> shows every profile. Credentials reach the agent only.</p>
+      </div>
+      <div class="g-sub" data-mode-only="own">
+        <div class="ag-own">
+          <div><div class="ag-own-h"><b>Harness: any CLI, one TOML</b><code class="ag-path">configs/harnesses/my-agent.toml</code></div>
+            <pre class="cmd"><code><span class="c"># generic adapter: no Python to write</span>
+agent       = "ultrafast_bench.agents.command:Command"
+version     = "1.2.3"
+source      = "npm"
+npm         = "my-agent@1.2.3"
+check       = "my-agent --version"
+run         = 'my-agent -p "$(cat $UFB_PROMPT_FILE)"'
+tty         = false
+env         = ["MY_API_KEY"]
+apis        = ["openai_chat_completions"]</code></pre>
+            <p>The same profile runs on Docker and Modal; budget, resumes and verification are ours.</p>
+          </div>
+          <div><div class="ag-own-h"><b>Model profile</b><code class="ag-path">configs/llms/my-endpoint.toml</code></div>
+            <pre class="cmd"><code>model       = "openai/my-model"
+api         = "openai_chat_completions"
+base_url    = "https://api.my-llm.com/v1"
+api_key_env = "MY_API_KEY"</code></pre>
+            <p><b class="ag-own-k">Cost is metered for you</b> by a proxy that holds your key.</p>
+          </div>
+        </div>
+        <p class="ag-own-foot">Not an npm package? Use <code>source = "dir"</code> or build <code>FROM</code> our image; see <code>docs/profiles.md</code>.</p>
+      </div>
+      </div>
+    </li>
+    <li>
+      <div class="g-head"><span class="g-n">3</span><h4>Smoke run</h4><span class="g-t" data-only="docker">checks, then ~10 min agent</span><span class="g-t" data-only="modal">CPU checks, then ~5 min on GPUs</span></div>
+      <pre class="cmd" data-only="docker"><code><span class="c"># offline preflight only (no GPU)</span>
+ufb run --target dsv41f --harness <span class="sel-h">codex-continue</span> --llm <span class="sel-l">openai-api</span> \
+  --site my-host --mode smoke --jobs-dir ./runs --job-name smoke --print
+<span class="c"># ~10 min agent run + CPU verifier preflight</span>
+ufb run --target dsv41f --harness <span class="sel-h">codex-continue</span> --llm <span class="sel-l">openai-api</span> \
+  --site my-host --mode smoke --jobs-dir ./runs --job-name smoke</code></pre>
+      <pre class="cmd" data-only="modal"><code>bash scripts/run/harbor_modal.sh --mode plan          --image &lt;ghcr-digest&gt; --volume ufb-data
+bash scripts/run/harbor_modal.sh --mode verify-inputs --image &lt;ghcr-digest&gt; --volume ufb-data
+bash scripts/run/harbor_modal.sh --mode cpu-smoke     --image &lt;ghcr-digest&gt; --volume ufb-data
+bash scripts/run/harbor_modal.sh --mode gpu-smoke     --image &lt;ghcr-digest&gt; --volume ufb-data</code></pre>
+      <p class="g-meas" data-only="modal">Measured Dec 1: READY at 220 s, one iteration at 241 s, <b>$2.36</b>.</p>
+    </li>
+    <li>
+      <div class="g-head"><span class="g-n">4</span><h4>Run &amp; Report</h4><span class="g-t">8 h agent · ~9 h total</span></div>
+      <pre class="cmd" data-only="docker"><code>ufb run --target dsv41f --harness <span class="sel-h">codex-continue</span> --llm <span class="sel-l">openai-api</span> \
+  --site my-host --mode full --budget-hours 8 --verify full \
+  --jobs-dir ./runs --job-name run1</code></pre>
+      <p class="g-ok" data-only="docker">~0.5 h warm-up · 8 h agent · ~45 min public verifier</p>
+      <pre class="cmd" data-only="modal"><code><span class="c"># dry-run resource &amp; cost plan (no GPU allocated)</span>
+bash scripts/run/harbor_modal.sh trial plan --seconds 28800 --budget-usd 420 \
+  --model gpt-6.2-astra --effort high
+<span class="c"># launch full 8-hour solve on Modal and export submission archive</span>
+bash scripts/run/harbor_modal.sh trial run --execute --volume ufb-data \
+  --image ghcr.io/ultrafast-bench/ultrafast-bench:agents-aot-20261201 \
+  --seconds 28800 --budget-usd 420 --model gpt-6.2-astra --effort high \
+  --credential my-codex-login</code></pre>
+      <p class="g-ok" data-only="modal">Exports <code>submission.tar.gz</code> to your Volume and stops the GPUs (≈ $240–260 per trial).</p>
+      <div class="rpt-g">
+        <div class="rpt-h"><b>You get</b><span>in <code>runs/&lt;job&gt;/&lt;trial&gt;/</code></span></div>
+        <div class="rpt" aria-label="What your run produces">
+          <div class="rpt-i"><b>Engine</b><code>artifacts/task/</code><span>the optimized runtime</span></div>
+          <div class="rpt-i"><b>Verifier report</b><code>verifier/logs/verifier/</code><span>public checks and timing</span></div>
+          <div class="rpt-i"><b>Usage &amp; cost</b><code>result.json</code><span>tokens, cost, timings</span></div>
+          <div class="rpt-i"><b>Trajectory</b><code>agent/ · trial.log</code><span>every model and tool call</span></div>
+        </div>
+      </div>
+      <div class="rpt-g sub-cta">
+        <span class="sub-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg></span>
+        <div class="sub-tx">
+          <b>Submit your result by email</b>
+          <span class="sub-flow">pack <code>runs/&lt;job&gt;/&lt;trial&gt;/</code><i>→</i>email it to us<i>→</i>we verify<i>→</i>official score on the leaderboard</span>
+        </div>
+        <button type="button" class="mail-open sub-btn" data-mail-open aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg>Submit by email</button>
+      </div>
+      <dialog class="mail-dlg" id="mail-dlg" aria-labelledby="mail-h">
+        <div class="mail-top"><h4 id="mail-h">Submit a run for official verification</h4><button type="button" class="mail-x" data-mail-close aria-label="Close">×</button></div>
+        <p class="mail-lead">Copy this email, fill in the &lt;…&gt; fields and attach or link one archive of <code>runs/&lt;job&gt;/&lt;trial&gt;/</code>. We reply with the official score and PASS / FAIL per check.</p>
+        <div class="mail-card">
+          <div class="mail-f"><span>To</span><b id="mail-to"><a href="mailto:suozhang1998@gmail.com">suozhang1998@gmail.com</a></b></div>
+          <div class="mail-f"><span>Subject</span><b id="mail-subj">[Ultrafast-Bench] Submission: &lt;model&gt; / &lt;harness&gt; / &lt;effort&gt;</b></div>
+          <pre class="mail-body" id="mail-body">Hello Ultrafast-Bench team,
+
+Please verify the following run for the leaderboard.
+
+AGENT
+- Model: &lt;model name and version&gt;
+- Reasoning effort: &lt;low / medium / high / max&gt;
+- Harness: &lt;Claude Code / Codex / Kimi Code / dsh / ZCode / other&gt;, version &lt;x.y.z&gt;
+- Model provider / endpoint: &lt;provider&gt;
+
+RUN
+- Job / trial: runs/&lt;job&gt;/&lt;trial&gt;/
+- GPUs: &lt;own GPUs / Modal&gt;
+- Task checksum: &lt;from result.json&gt;
+- Agent time used: &lt;hours&gt; of the 8 h budget
+- Public self-check: &lt;PASS / FAIL&gt;, ms per round at 1,242 / 8,192 / 32,768 / 131,072: &lt;a / b / c / d&gt;
+- API cost: &lt;USD, from result.json or your provider's bill&gt;
+
+FILES (one archive of runs/&lt;job&gt;/&lt;trial&gt;/)
+- Engine: artifacts/task/ (git repository with the agent's commits)
+- Trajectory: agent/ and trial.log (every model and tool call)
+- Usage &amp; cost: result.json
+- Download link: &lt;URL&gt;
+- SHA-256 of the archive: &lt;checksum&gt;
+
+NOTES
+- Resumes, rate-limit pauses or anything unusual: &lt;none / details&gt;
+
+I confirm the run was fully automated: no human edited the engine or steered the agent during the 8 hours.
+
+Name / affiliation: &lt;name, team&gt;
+Reply-to: &lt;email&gt;</pre>
+        </div>
+        <div class="mail-act"><button type="button" class="mail-copy" data-mail-copy>Copy email</button><span class="mail-ok" role="status" aria-live="polite"></span></div>
+      </dialog>
+    </li>
+  </ol>
+  </section>
+</section>
+
+<!-- ================= the blog (its own sections 01-05) is on its own page: details.html ================= -->
+<div class="more" id="more">
+  <div class="more-card">
+    <div class="more-card-l">
+      <h2>Benchmark details</h2>
+      <a class="more-btn" href="details.html">Read the blog<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    </div>
+    <ol class="more-list">
+      <li><a href="details.html#why"><span class="n">01</span><span class="t">Motivation</span><span class="d">Why benchmark engine building</span></a></li>
+      <li><a href="details.html#highlights"><span class="n">02</span><span class="t">Design principles</span><span class="d">Key characteristics of Ultrafast-Bench</span></a></li>
+      <li><a href="details.html#task"><span class="n">03</span><span class="t">Benchmark design</span><span class="d">Scope, tools, anti-hacking</span></a></li>
+      <li><a href="details.html#traj"><span class="n">04</span><span class="t">Trajectories</span><span class="d">How models behave</span></a></li>
+      <li><a href="details.html#questions"><span class="n">05</span><span class="t">Questions</span><span class="d">Frequently asked questions</span></a></li>
+    </ol>
+  </div>
+
+</div>
+
+<footer class="foot"><span>Ultrafast-Bench · 2026</span><span>Results as of 2026-12-09</span></footer>
+
+</div>
+</main>
+<script>
+/* phones: the at-a-glance figure is rebuilt as a vertical flow (agents -> Harbor + skill -> engine), followed by a crop of the chart part of the same SVG (2026-12-10) */
+(function () {
+  var fig = document.querySelector(".gx-fig"); if (!fig) return;
+  var src = fig.querySelector("svg.gx"); if (!src) return;
+  var mq = window.matchMedia("(max-width: 640px)"), wrap = null;
+  var HTML = '<div class="gm-flow"><div class="gm-agents"><div class="gm-logos"><span class="gm-lg"><img src="assets/img/openai.svg" alt=""></span><span class="gm-lg"><img src="assets/img/anthropic.svg" alt=""></span><span class="gm-lg"><img src="assets/img/deepseek.svg" alt=""></span><span class="gm-lg"><img src="assets/img/kimi.svg" alt=""></span><span class="gm-lg"><img src="assets/img/zai.svg" alt=""></span><span class="gm-lg"><img src="assets/img/google.svg" alt=""></span></div><b>14+ agent models</b></div><div class="gm-arrow" aria-hidden="true"></div><div class="gm-env"><svg class="gm-cube" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 42 14 24 24 6 14Z" fill="#7ea2ff"/><path d="M6 14v20l18 10V24Z" fill="#1557e6"/><path d="M42 14v20L24 44V24Z" fill="#0d3fb3"/></svg><div><b>Harbor environment</b><span class="gm-skill">+ iteration skill</span></div></div><div class="gm-arrow" aria-hidden="true"><em>builds</em></div><div class="gm-out"><svg class="gm-chip" viewBox="0 0 48 48" aria-hidden="true"><g stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M17 3v6M24 3v6M31 3v6M17 39v6M24 39v6M31 39v6M3 17h6M3 24h6M3 31h6M39 17h6M39 24h6M39 31h6"/></g><rect x="9" y="9" width="30" height="30" rx="7" fill="#16181d"/><path d="M26.6 14 18.5 25.6h6L21.4 34 29.5 22.4h-6z" fill="#f5b301"/></svg><div><b>Ultrafast inference engine</b><span class="gm-tps"><strong>1000+</strong> TPS</span></div><div class="gm-tgt"><span class="gm-lg"><img src="assets/img/deepseek.svg" alt=""></span><span class="gm-lg gm-soon"><img src="assets/img/qwen.svg" alt=""><i>soon</i></span></div></div></div>';
+  function build() {
+    wrap = document.createElement("div"); wrap.className = "gx-m"; wrap.innerHTML = HTML;
+    var ch = src.querySelector(".gx-chart"), vb = src.viewBox.baseVal;
+    if (ch) {
+      var b = ch.getBBox(), pad = 6, k = src.cloneNode(true); k.removeAttribute("id"); k.setAttribute("aria-hidden", "true");
+      k.setAttribute("viewBox", (b.x - pad) + " " + (b.y - pad) + " " + (b.width + 2 * pad) + " " + (b.height + 2 * pad)); k.classList.add("gm-chart");
+      wrap.appendChild(k);
+    }
+    fig.appendChild(wrap);
+  }
+  function apply() { if (mq.matches) { if (!wrap) build(); fig.classList.add("gx-stacked"); } else fig.classList.remove("gx-stacked"); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", apply); else apply();
+  if (mq.addEventListener) mq.addEventListener("change", apply); else mq.addListener(apply);
+})();
+</script>
+<script>/* phones: compact architecture card; the full figure opens on demand in a sideways-scrolling box at a readable size */
+(function(){function fit(){document.querySelectorAll("figure.arch.ax").forEach(function(f){if(f.closest(".axm-lb"))return;var host=f.parentElement.classList.contains("ax-scroll")?f.parentElement.parentElement:f.parentElement,cs=getComputedStyle(host),w=host.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),narrow=w&&innerWidth<=900;f.classList.toggle("ax-zoom",!!narrow);f.style.zoom=narrow?(innerWidth<=640?"0.62":(w/1060).toFixed(4)):"";});}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".axm-full");if(!b)return;var sc=b.parentElement.nextElementSibling,f=sc&&sc.querySelector("figure.arch.ax");if(!f)return;
+var lb=document.createElement("div");lb.className="axm-lb";lb.setAttribute("role","dialog");lb.setAttribute("aria-label","Full diagram");
+lb.innerHTML='<div class="axm-lb-bar"><button type="button" data-z="-1" aria-label="Zoom out">\u2212</button><span class="axm-lb-pct"></span><button type="button" data-z="1" aria-label="Zoom in">+</button><button type="button" class="axm-lb-x" aria-label="Close">\u00d7</button></div><div class="axm-lb-in"></div>';
+var inner=lb.querySelector(".axm-lb-in"),pct=lb.querySelector(".axm-lb-pct");inner.appendChild(f);f.classList.add("ax-zoom");
+document.body.appendChild(lb);document.documentElement.classList.add("axm-lb-on");var fitZ=Math.min(1,(inner.clientWidth-26)/1060),levels=[fitZ,0.5,0.7,1].filter(function(v,i,a){return i===0||v>fitZ+0.02;}),k=0;
+function setZ(){f.style.zoom=levels[k].toFixed(4);pct.textContent=Math.round(levels[k]*100)+"%";}setZ();
+
+function close(){sc.appendChild(f);fit();lb.remove();document.documentElement.classList.remove("axm-lb-on");removeEventListener("keydown",esc);}
+function esc(ev){if(ev.key==="Escape")close();}addEventListener("keydown",esc);
+lb.addEventListener("click",function(ev){var z=ev.target.closest("[data-z]");if(z){k=Math.max(0,Math.min(levels.length-1,k+(+z.dataset.z)));setZ();return;}if(ev.target.closest(".axm-lb-x"))close();});});
+document.querySelectorAll(".ax-m + figure.arch.ax").forEach(function(f){var w=document.createElement("div");w.className="ax-scroll";f.parentNode.insertBefore(w,f);w.appendChild(f);});fit();addEventListener("resize",fit);})();</script>
+<script>/* phones: "Full screen" opens the trade-off chart card landscape (orientation lock where allowed, CSS rotation otherwise) */
+(function(){var fig=document.querySelector('figure.lbcard[data-glass-kind="Trade-off figure"]'),sc=document.getElementById("scatter");if(!fig||!sc)return;
+var btn=document.createElement("button");btn.type="button";btn.className="sc-fs-btn";btn.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5"/></svg>Full screen';sc.parentNode.insertBefore(btn,sc);
+var ov=null,ph=null;function redraw(){if(window.__scRedraw)window.__scRedraw();}
+function layout(){if(!ov)return;var port=innerHeight>innerWidth;ov.classList.toggle("sc-fs-rot",port);var w=port?innerHeight:innerWidth,h=port?innerWidth:innerHeight;ov.style.setProperty("--fs-w",w+"px");ov.style.setProperty("--fs-h",h+"px");redraw();}
+function open(){ph=document.createComment("sc-fs");fig.parentNode.insertBefore(ph,fig);ov=document.createElement("div");ov.className="sc-fs";ov.innerHTML='<div class="sc-fs-in"><button type="button" class="sc-fs-x" aria-label="Close full screen">\u00d7</button></div>';ov.firstChild.appendChild(fig);document.body.appendChild(ov);document.documentElement.classList.add("sc-fs-on");
+var d=document.documentElement;if(d.requestFullscreen){d.requestFullscreen().then(function(){if(screen.orientation&&screen.orientation.lock)return screen.orientation.lock("landscape");}).catch(function(){}).then(layout);}layout();
+ov.querySelector(".sc-fs-x").addEventListener("click",close);}
+function close(){if(!ov)return;ph.parentNode.insertBefore(fig,ph);ph.remove();ov.remove();ov=null;document.documentElement.classList.remove("sc-fs-on");try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(e){}if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){});setTimeout(redraw,50);}
+btn.addEventListener("click",open);addEventListener("resize",function(){if(ov)layout();});addEventListener("keydown",function(e){if(e.key==="Escape")close();});
+document.addEventListener("fullscreenchange",function(){if(!document.fullscreenElement&&ov)setTimeout(layout,50);});})();</script>
+</body>
+</html>
