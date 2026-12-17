@@ -12,10 +12,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;display=swap">
-<link rel="stylesheet" href="assets/css/site.css?v=442">
-<script src="assets/js/i18n.zh.js?v=11"></script>
-<script defer src="assets/js/data.js?v=20"></script>
-<script defer src="assets/js/main.js?v=297"></script>
+<link rel="stylesheet" href="assets/css/site.css?v=506">
+<script src="assets/js/i18n.zh.js?v=13"></script>
+<script defer src="assets/js/data.js?v=22"></script>
+<script defer src="assets/js/main.js?v=299"></script>
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
@@ -86,7 +86,7 @@
     <p class="swipe-hint" aria-hidden="true"><span>←</span> 左右滑动查看完整图表 <span>→</span></p>
     <div class="lb-top lb-xaxis">
       <div class="sc-hor-bar">
-        <label class="sc-lr-tog" title="高亮开源模型的差距和 Astra、Neon 的 24 小时优化曲线">
+        <label class="sc-lr-tog" title="高亮开源模型的差距和三条 24 小时优化曲线">
           <input type="checkbox" id="sc-lr">
           <span class="sc-lr-sw" aria-hidden="true"></span>
           <span class="sc-lr-t"><svg class="sc-lr-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5 8 8l-4.5 1.5L8 11l1.5 4.5L11 11l4.5-1.5L11 8z" fill="currentColor" stroke="none"/><path d="M17.5 12.5v4M15.5 14.5h4M17 3.5v2M16 4.5h2"/></svg>显示要点注释</span>
@@ -136,7 +136,7 @@
   <h2 class="tldr-k offer-k tl-head" id="deliver-h">我们提供什么</h2>
   <p class="tldr" id="tldr">我们提供一个 <span class="tl-key"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5 20.5 7 12 11.5 3.5 7Z"/><path d="M3.5 7v10l8.5 4.5V11.5M20.5 7v10L12 21.5"/></svg>环境</span> <span class="tl-fmt">采用 Harbor 格式</span>，用于评测 Agent 在<strong class="tl-auto">全自动</strong>条件下构建 <strong>1000+ TPS</strong> 低延迟推理引擎的能力，外加一个 <span class="tl-key"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="M10 2v8l3-2.5L16 10V2"/></svg>Skill</span> 以加速迭代：Agent 在 <strong>8 小时</strong>内即可达到 <strong>~1,000 TPS</strong>，相当于人类专家耗时<strong>数月</strong>所达水平的 <strong>~90%</strong>；在 <strong>24 小时</strong>内则击败人类 SOTA。</p>
   <figure class="glance gx-fig">
-    <svg class="gx" viewBox="0 0 1004 200" role="img" aria-label="14+ 个 Agent 模型在我们的 Harbor 环境中借助迭代 skill，为 DeepSeek（Qwen 即将支持）构建 1000+ TPS 的超高速推理引擎。全自动 Agent vs 人机协作：从 545 TPS 的任务起点出发，全自动 Agent 在 8 小时内达到 944 TPS（~90%），并在 24 小时内击败 1,056 TPS 的人机协作参考（54 天）。">
+    <svg class="gx" viewBox="0 0 1004 318" role="img" aria-label="14+ 个 Agent 模型在我们的 Harbor 环境中借助迭代 skill，为 DeepSeek（Qwen 即将支持）构建 1000+ TPS 的超高速推理引擎。全自动 Agent vs 人机协作：从 545 TPS 的任务起点出发，全自动 Agent 在 8 小时内达到 944 TPS（~90%），并在 24 小时内击败 1,056 TPS 的人机协作参考（54 天）。 产出的引擎交付到 Ultrafast-Zoo：开源全部 18 条轨迹，并提供公开测试集和 API 端点演示。">
       <defs>
         <filter id="gx-sh" x="-12%" y="-16%" width="124%" height="144%"><feDropShadow dx="0" dy="2" stdDeviation="3.2" flood-color="#0b1b3f" flood-opacity=".07"/></filter>
         <linearGradient id="gx-diet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#313d54"/><stop offset="1" stop-color="#171e2d"/></linearGradient>
@@ -187,59 +187,62 @@
         <line class="gx-vsep" x1="484" y1="117" x2="484" y2="136"/>
         <circle class="gx-lgc gx-lgc-sm" cx="503" cy="126" r="10.5"/><image class="gx-lgi" href="assets/img/deepseek.svg" x="497.2" y="120.2" width="11.6" height="11.6"/>
         <circle class="gx-lgc gx-lgc-sm" cx="530" cy="126" r="10.5"/><image class="gx-lgi" href="assets/img/qwen.svg" x="524.2" y="120.2" width="11.6" height="11.6"/><rect class="gx-soon" x="518" y="134" width="24" height="10.5" rx="3"/><text class="gx-soont" x="530" y="141.7" text-anchor="middle">即将推出</text>
+      <path class="gx-arr gx-zarr" d="M558 92H572V264H566"/><path class="gx-arrh" d="M567 259.5l-7 4.5 7 4.5z"/>
+        <rect class="gx-zoo" x="10" y="232" width="548" height="64" rx="14" filter="url(#gx-sh)"/>
+        <g class="gx-zic" transform="translate(32.0 253)"><path d="M0 1h3v4h3v2.5h3v1.5h3"/></g><text class="gx-outt gx-zt" x="52.0" y="262"><tspan class="gx-zk">18</tspan> 条开源轨迹</text><text class="gx-zm" x="52.0" y="278">+ viewer</text>
+        <path class="gx-zrule" d="M192.7 246V282"/>
+        <g class="gx-zic" transform="translate(214.7 253)"><path d="M1 5.5l3 3 7-7"/></g><text class="gx-outt gx-zt" x="234.7" y="262">公开测试集</text><text class="gx-zm" x="234.7" y="278">tests/</text>
+        <path class="gx-zrule" d="M375.3 246V282"/>
+        <g class="gx-zic" transform="translate(397.3 253)"><rect x=".5" y=".5" width="11" height="9" rx="2"/><path d="M3 4l2 1.5L3 7M6.5 7.5h2.5"/></g><text class="gx-outt gx-zt" x="417.3" y="262">API 端点</text><text class="gx-zm" x="417.3" y="278">/v1/messages</text>
+        <text class="gx-zlink" x="374" y="220.8" text-anchor="end">查看轨迹</text><a class="gx-zbtn" href="details.zh.html#traj"><rect x="382" y="204.5" width="74" height="24" rx="12"/><g transform="translate(392 210.0) scale(.8)" class="gx-zbi"><path d="M1 3.5h3.5v4H8v4h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g><text x="410" y="220.8">博客 →</text></a><a class="gx-zbtn gx-zbtn-p" href="https://github.com/ultrafast-bench/ultrafast-zoo" target="_blank" rel="noopener"><rect x="462" y="204.5" width="96" height="24" rx="12"/><g transform="translate(472 210.0) scale(.8)" class="gx-zbi"><path d="M8 .2a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.35c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.96 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.08-1.87 3.76-3.66 3.96.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 .2z"/></g><text x="490" y="220.8">Zoo repo ↗</text></a>
+        <g class="gx-zh" transform="translate(16 207.5)"><g transform="scale(.64)"><g transform="skewX(-16)"><rect class="gx-ub-d" x="8" y="19" width="5" height="9" rx="1.5"/><rect class="gx-ub-d" x="15.2" y="14" width="5" height="14" rx="1.5"/><rect class="gx-ub-b" x="22.4" y="8" width="5" height="20" rx="1.5"/></g><g fill="#f5b301" transform="translate(-1 0) rotate(14 27.6 5)"><ellipse cx="27.6" cy="6.6" rx="2.35" ry="1.95"/><ellipse cx="24.7" cy="4.1" rx="0.95" ry="1.2" transform="rotate(-30 24.7 4.1)"/><ellipse cx="26.6" cy="2.3" rx="0.95" ry="1.25" transform="rotate(-10 26.6 2.3)"/><ellipse cx="28.8" cy="2.3" rx="0.95" ry="1.25" transform="rotate(10 28.8 2.3)"/><ellipse cx="30.6" cy="4.1" rx="0.95" ry="1.2" transform="rotate(30 30.6 4.1)"/></g></g><text class="gx-ubt" x="24" y="15.5">Ultrafast-Zoo</text></g>
       </g>
 
-      <line class="gx-div" x1="576" y1="14" x2="576" y2="174"/>
+      <line class="gx-div" x1="576" y1="14" x2="576" y2="306"/>
 
       <g class="gx-chart">
-        <rect class="gx-ctbox" x="636" y="6" width="356" height="28" rx="9"/>
-        <g class="gx-ic gx-ic-a" transform="translate(650 13) scale(1.12)"><rect x="1.6" y="4.2" width="8.8" height="6.4" rx="1.8"/><path d="M6 4.2V2.2"/><circle class="gx-icf" cx="6" cy="1.6" r=".9"/><circle class="gx-icf" cx="4.3" cy="7.3" r=".8"/><circle class="gx-icf" cx="7.7" cy="7.3" r=".8"/></g>
-        <text class="gx-ct gx-ctb" x="668" y="24.5">Agent 全自动</text>
-        <text class="gx-ct" x="840" y="24.5">vs.</text>
-        <g class="gx-ic gx-ic-h" transform="translate(864 12.5) scale(1.12)"><circle cx="6" cy="3.6" r="2.3"/><path d="M1.6 11c0-2.5 1.9-4.1 4.4-4.1s4.4 1.6 4.4 4.1"/></g>
-        <g class="gx-ic gx-ic-h" transform="translate(878 13) scale(1.12)"><rect x="1.6" y="4.2" width="8.8" height="6.4" rx="1.8"/><path d="M6 4.2V2.2"/><circle class="gx-icf" cx="6" cy="1.6" r=".9"/><circle class="gx-icf" cx="4.3" cy="7.3" r=".8"/><circle class="gx-icf" cx="7.7" cy="7.3" r=".8"/></g>
-        <text class="gx-ct gx-cth" x="896" y="24.5">人机协作</text>
-        <text class="gx-ax" x="638" y="44" text-anchor="end">TPS</text>
+        <rect class="gx-ctbox" x="636" y="14" width="356" height="28" rx="9"/>
+        <g class="gx-ic gx-ic-a" transform="translate(650 21) scale(1.12)"><rect x="1.6" y="4.2" width="8.8" height="6.4" rx="1.8"/><path d="M6 4.2V2.2"/><circle class="gx-icf" cx="6" cy="1.6" r=".9"/><circle class="gx-icf" cx="4.3" cy="7.3" r=".8"/><circle class="gx-icf" cx="7.7" cy="7.3" r=".8"/></g>
+        <text class="gx-ct gx-ctb" x="668" y="32.5">Agent 全自动</text>
+        <text class="gx-ct" x="840" y="32.5">vs.</text>
+        <g class="gx-ic gx-ic-h" transform="translate(864 20.5) scale(1.12)"><circle cx="6" cy="3.6" r="2.3"/><path d="M1.6 11c0-2.5 1.9-4.1 4.4-4.1s4.4 1.6 4.4 4.1"/></g>
+        <g class="gx-ic gx-ic-h" transform="translate(878 21) scale(1.12)"><rect x="1.6" y="4.2" width="8.8" height="6.4" rx="1.8"/><path d="M6 4.2V2.2"/><circle class="gx-icf" cx="6" cy="1.6" r=".9"/><circle class="gx-icf" cx="4.3" cy="7.3" r=".8"/><circle class="gx-icf" cx="7.7" cy="7.3" r=".8"/></g>
+        <text class="gx-ct gx-cth" x="896" y="32.5">人机协作</text>
+        <text class="gx-ax" x="638" y="62" text-anchor="end">TPS</text>
 
-        <path class="gx-axis" d="M646 46V154H986"/>
-        <rect class="gx-brkbg" x="641" y="142.5" width="10" height="5.5"/>
-        <path class="gx-axis" d="M642.5 147.2l7-2.6M642.5 144.2l7-2.6"/>
+        <path class="gx-axis" d="M646 66V282H986"/>
+        <rect class="gx-brkbg" x="641" y="270.5" width="10" height="5.5"/>
+        <path class="gx-axis" d="M642.5 275.2l7-2.6M642.5 272.2l7-2.6"/>
 
-        <path class="gx-exp" d="M646 57H982"/>
-        <text class="gx-elab" x="655" y="50">人机协作 · 54 天</text>
-        <path class="gx-guide" d="M646 74H750M756 80V154M968 56V154"/>
+        <path class="gx-exp" d="M646 88H982"/>
+        <text class="gx-elab" x="655" y="81">人机协作 · 54 天</text>
+        <path class="gx-guide" d="M646 122H750M756 128V282M968 78V282"/>
 
-        <path class="gx-line" d="M646 136C674 102 706 80 756 74C818 66 898 56 968 48"/>
-        <circle class="gx-pt0" cx="646" cy="136" r="3.4"/>
-        <text class="gx-stlab" x="655" y="139.5">任务起点</text>
+        <path class="gx-line" d="M646 246C674 178 706 134 756 122C818 106 898 86 968 70"/>
+        <circle class="gx-pt0" cx="646" cy="246" r="3.4"/>
+        <text class="gx-stlab" x="655" y="249.5">任务起点</text>
 
-        <circle class="gx-pt" cx="756" cy="74" r="5"/>
-        <rect class="gx-tag gx-tag-n" x="764" y="88" width="84" height="22" rx="11"/>
-        <g class="gx-moon" transform="translate(772 92.2) scale(.56)"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></g>
-        <text class="gx-tagt" x="789" y="102.8">一夜跑完</text>
+        <circle class="gx-pt" cx="756" cy="122" r="5"/>
+        <rect class="gx-tag gx-tag-n" x="764" y="136" width="84" height="22" rx="11"/>
+        <g class="gx-moon" transform="translate(772 140.2) scale(.56)"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></g>
+        <text class="gx-tagt" x="789" y="150.8">一夜跑完</text>
 
-        <circle class="gx-halo" cx="968" cy="48" r="9.5"/>
-        <circle class="gx-pt" cx="968" cy="48" r="5.2"/>
-        <rect class="gx-tag gx-tag-d" x="872" y="72" width="88" height="22" rx="11"/>
-        <g class="gx-sun" transform="translate(879.5 76.2) scale(.56)"><circle class="gx-sun-c" cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g>
-        <text class="gx-tagt" x="897" y="86.8">一天之内</text>
+        <circle class="gx-halo" cx="968" cy="70" r="9.5"/>
+        <circle class="gx-pt" cx="968" cy="70" r="5.2"/>
+        <rect class="gx-tag gx-tag-d" x="872" y="110" width="88" height="22" rx="11"/>
+        <g class="gx-sun" transform="translate(879.5 114.2) scale(.56)"><circle class="gx-sun-c" cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g>
+        <text class="gx-tagt" x="897" y="124.8">一天之内</text>
 
-        <path class="gx-axis" d="M643 57h3M643 74h3M643 136h3M756 154v4M968 154v4"/>
-        <text class="gx-y gx-ye" x="638" y="60.5" text-anchor="end">1,056</text>
-        <text class="gx-y gx-ya" x="638" y="77.5" text-anchor="end">944</text>
-        <text class="gx-y" x="638" y="139.5" text-anchor="end">545</text>
-        <text class="gx-x gx-x0" x="646" y="171" text-anchor="middle">0 h</text>
-        <text class="gx-x" x="756" y="171" text-anchor="middle">8 h</text>
-        <text class="gx-x gx-xhi" x="968" y="171" text-anchor="middle">24 h</text>
+        <path class="gx-axis" d="M643 88h3M643 122h3M643 246h3M756 282v4M968 282v4"/>
+        <text class="gx-y gx-ye" x="638" y="91.5" text-anchor="end">1,056</text>
+        <text class="gx-y gx-ya" x="638" y="125.5" text-anchor="end">944</text>
+        <text class="gx-y" x="638" y="249.5" text-anchor="end">545</text>
+        <text class="gx-x gx-x0" x="646" y="299" text-anchor="middle">0 h</text>
+        <text class="gx-x" x="756" y="299" text-anchor="middle">8 h</text>
+        <text class="gx-x gx-xhi" x="968" y="299" text-anchor="middle">24 h</text>
       </g>
     </svg>
   </figure>
-  <p class="tl-note"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.2v.1"/></svg>我们后续会开放产物引擎和求解轨迹。</p>
-  <div class="tl-cta"><a class="traj-cta" href="details.zh.html#traj">
-        <span class="traj-cta-ic" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 5H7v4.5h4.5V14h6"/><circle cx="7" cy="9.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="11.5" cy="14" r="1.4" fill="currentColor" stroke="none"/><circle cx="17.5" cy="14" r="1.9" fill="#ffd046" stroke="none"/></svg></span>
-        <span class="traj-cta-txt">在博客中查看详细轨迹</span>
-        <svg class="traj-cta-arr" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10h11M10.5 5l5 5-5 5"/></svg>
-      </a></div>
 
 </section>
 
@@ -649,13 +652,13 @@ Reply-to: &lt;email&gt;</pre>
   var fig = document.querySelector(".gx-fig"); if (!fig) return;
   var src = fig.querySelector("svg.gx"); if (!src) return;
   var mq = window.matchMedia("(max-width: 640px)"), wrap = null;
-  var HTML = '<div class="gm-flow"><div class="gm-agents"><div class="gm-logos"><span class="gm-lg"><img src="assets/img/openai.svg" alt=""></span><span class="gm-lg"><img src="assets/img/anthropic.svg" alt=""></span><span class="gm-lg"><img src="assets/img/deepseek.svg" alt=""></span><span class="gm-lg"><img src="assets/img/kimi.svg" alt=""></span><span class="gm-lg"><img src="assets/img/zai.svg" alt=""></span><span class="gm-lg"><img src="assets/img/google.svg" alt=""></span></div><b>14+ agent models</b></div><div class="gm-arrow" aria-hidden="true"></div><div class="gm-env"><svg class="gm-cube" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 42 14 24 24 6 14Z" fill="#7ea2ff"/><path d="M6 14v20l18 10V24Z" fill="#1557e6"/><path d="M42 14v20L24 44V24Z" fill="#0d3fb3"/></svg><div><b>Harbor environment</b><span class="gm-skill">+ iteration skill</span></div></div><div class="gm-arrow" aria-hidden="true"><em>builds</em></div><div class="gm-out"><svg class="gm-chip" viewBox="0 0 48 48" aria-hidden="true"><g stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M17 3v6M24 3v6M31 3v6M17 39v6M24 39v6M31 39v6M3 17h6M3 24h6M3 31h6M39 17h6M39 24h6M39 31h6"/></g><rect x="9" y="9" width="30" height="30" rx="7" fill="#16181d"/><path d="M26.6 14 18.5 25.6h6L21.4 34 29.5 22.4h-6z" fill="#f5b301"/></svg><div><b>Ultrafast inference engine</b><span class="gm-tps"><strong>1000+</strong> TPS</span></div><div class="gm-tgt"><span class="gm-lg"><img src="assets/img/deepseek.svg" alt=""></span><span class="gm-lg gm-soon"><img src="assets/img/qwen.svg" alt=""><i>soon</i></span></div></div></div>';
+  var HTML = '<div class="gm-flow"><div class="gm-agents"><div class="gm-logos"><span class="gm-lg"><img src="assets/img/openai.svg" alt=""></span><span class="gm-lg"><img src="assets/img/anthropic.svg" alt=""></span><span class="gm-lg"><img src="assets/img/deepseek.svg" alt=""></span><span class="gm-lg"><img src="assets/img/kimi.svg" alt=""></span><span class="gm-lg"><img src="assets/img/zai.svg" alt=""></span><span class="gm-lg"><img src="assets/img/google.svg" alt=""></span></div><b>14+ agent models</b></div><div class="gm-arrow" aria-hidden="true"></div><div class="gm-env"><svg class="gm-cube" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 42 14 24 24 6 14Z" fill="#7ea2ff"/><path d="M6 14v20l18 10V24Z" fill="#1557e6"/><path d="M42 14v20L24 44V24Z" fill="#0d3fb3"/></svg><div><b>Harbor environment</b><span class="gm-skill">+ iteration skill</span></div></div><div class="gm-arrow" aria-hidden="true"><em>builds</em></div><div class="gm-out"><svg class="gm-chip" viewBox="0 0 48 48" aria-hidden="true"><g stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M17 3v6M24 3v6M31 3v6M17 39v6M24 39v6M31 39v6M3 17h6M3 24h6M3 31h6M39 17h6M39 24h6M39 31h6"/></g><rect x="9" y="9" width="30" height="30" rx="7" fill="#16181d"/><path d="M26.6 14 18.5 25.6h6L21.4 34 29.5 22.4h-6z" fill="#f5b301"/></svg><div><b>Ultrafast inference engine</b><span class="gm-tps"><strong>1000+</strong> TPS</span></div><div class="gm-tgt"><span class="gm-lg"><img src="assets/img/deepseek.svg" alt=""></span><span class="gm-lg gm-soon"><img src="assets/img/qwen.svg" alt=""><i>soon</i></span></div></div><div class="gm-arrow" aria-hidden="true"><em>交付</em></div><div class="gm-out gm-zoo"><svg class="gm-paw" viewBox="6 0 26 30" aria-hidden="true"><g transform="skewX(-16)"><rect fill="currentColor" x="8" y="19" width="5" height="9" rx="1.5"/><rect fill="currentColor" x="15.2" y="14" width="5" height="14" rx="1.5"/><rect fill="#1557e6" x="22.4" y="8" width="5" height="20" rx="1.5"/></g><g fill="#f5b301" transform="translate(-1 0) rotate(14 27.6 5)"><ellipse cx="27.6" cy="6.6" rx="2.35" ry="1.95"/><ellipse cx="24.7" cy="4.1" rx="0.95" ry="1.2" transform="rotate(-30 24.7 4.1)"/><ellipse cx="26.6" cy="2.3" rx="0.95" ry="1.25" transform="rotate(-10 26.6 2.3)"/><ellipse cx="28.8" cy="2.3" rx="0.95" ry="1.25" transform="rotate(10 28.8 2.3)"/><ellipse cx="30.6" cy="4.1" rx="0.95" ry="1.2" transform="rotate(30 30.6 4.1)"/></g></svg><div><b>Ultrafast-Zoo</b><span class="gm-zs">18 条开源轨迹 · 测试集 · API</span><span class="gm-zl">查看轨迹： <a href="details.zh.html#traj">博客 →</a> 或 <a href="https://github.com/ultrafast-bench/ultrafast-zoo" target="_blank" rel="noopener">Zoo ↗</a></span></div></div></div>';
   function build() {
     wrap = document.createElement("div"); wrap.className = "gx-m"; wrap.innerHTML = HTML;
     var ch = src.querySelector(".gx-chart"), vb = src.viewBox.baseVal;
     if (ch) {
-      var b = ch.getBBox(), pad = 6, k = src.cloneNode(true); k.removeAttribute("id"); k.setAttribute("aria-hidden", "true");
-      k.setAttribute("viewBox", (b.x - pad) + " " + (b.y - pad) + " " + (b.width + 2 * pad) + " " + (b.height + 2 * pad)); k.classList.add("gm-chart");
+      var tm = ch.transform.baseVal.consolidate(), tx = tm ? tm.matrix.e : 0, ty = tm ? tm.matrix.f : 0; var b = ch.getBBox(), pad = 6, k = src.cloneNode(true); k.removeAttribute("id"); k.setAttribute("aria-hidden", "true");
+      k.setAttribute("viewBox", (b.x + tx - pad) + " " + (b.y + ty - pad) + " " + (b.width + 2 * pad) + " " + (b.height + 2 * pad)); k.classList.add("gm-chart");
       wrap.appendChild(k);
     }
     fig.appendChild(wrap);

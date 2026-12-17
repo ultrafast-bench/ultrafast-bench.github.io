@@ -13,7 +13,7 @@ window.UFB_TRAJ = {
   starter: 6.42,
   human: 3.36,
   hours: 8,
-  defaultLit: ["fable", "astra", "neon"],
+  defaultLit: ["fable", "astra", "neon", "dpsk14", "dpsk"],
   runs: [
     {
       id: "fable", model: "Fable 5.2", effort: "high", harness: "Claude Code", icon: "anthropic", color: "#D97757", dark: "#e8906f",

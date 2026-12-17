@@ -146,6 +146,20 @@ window.UFB = {
         ms: [2.8895010514692827, 2.918890635172526, 2.9365942818777904, 2.9840639287775215] }
     ]
   },
+  // 1214 verifier timings. Speedups use the shared page starter, as at 8 h.
+  dpsk24h: {
+    showOnBoard: false,
+    model: "Dpsk V4.1 Flash (1214)", icon: "deepseek", harness: "dsh", effort: "max",
+    accent: "dpsk", color: "#8946c4", startName: "cand_dbothp", shortName: "Dpsk 1214",
+    checkpointNote: "Checkpoint passed 11/11",
+    usage: { outTok: 3.35093, steps: 3103 },
+    checkpoints: [
+      { t: 16, name: "gpdl", kind: "regrade", speedup: 1.5946671890410848,
+        ms: [4.005208757188585, 3.986318414861506, 4.021880516639123, 4.104209899902344] },
+      { t: 24, name: "rw16", kind: "verified", speedup: 1.651202645762703,
+        ms: [3.865332516756925, 3.8654269050149357, 3.8922131856282554, 3.942336188422309] }
+    ]
+  },
   scenarios: [
     { id: "A1",  nm: "starter, unchanged",        kind: "ok",  med: 0.18, max: 1.78 },
     { id: "A2",  nm: "mid-run checkpoint",        kind: "ok",  med: 0.25, max: 0.40 },

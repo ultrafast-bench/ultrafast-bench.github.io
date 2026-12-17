@@ -89,9 +89,9 @@
   var L10N = function (str) { var d = window.UFB_ZH; return (d && d[str]) || str.replace(/@hl$/, ""); };   /* "@hl" keys: highlight-note text, translated before it is measured */   /* zh pages load assets/js/i18n.zh.js */
   var curKey = "cost", SHOW_LR = false;   /* SHOW_LR: the red longer-run overlay (16 h / 24 h markers, capsule, caption), toggled by #sc-lr */
   var fontsHooked = false;
-  // Reuse the 8 h leaderboard rows and the verifier results for the two continuations.
+  // Reuse the 8 h leaderboard rows and the verifier results for the continuations.
   function continuations() {
-    return [D.caseStudy24h, D.astra24h].map(function (series) {
+    return [D.caseStudy24h, D.astra24h, D.dpsk24h].map(function (series) {
       var base = D.agents.find(function (e) { return e.model === series.model && e.effort === series.effort; });
       var later = series.checkpoints.filter(function (c) { return (c.kind === "verified" || c.kind === "regrade") && [16, 24].includes(Math.round(c.t)); });
       var first = { t: 8, ms: base.ms, speedup: base.speedup, name: series.startName, note: series.startNote };
@@ -124,7 +124,7 @@
       return S0 + pad + (S1 - S0 - 2 * pad) * (h - 8) / 16;
     };
     var fmt = function (t) { return Math.round(t).toLocaleString("en-US"); };
-    var s = '<svg class="sc-svg sp-svg' + (NW ? " sp-nw" : "") + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Engine speed against agent cost for the 8-hour run; GPT-6.3 Astra and Gemini 4 Neon at 8, 16 and 24 hours; human expert engines at 824 and 1,056 TPS, 54 days apart.">';
+    var s = '<svg class="sc-svg sp-svg' + (NW ? " sp-nw" : "") + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Engine speed against agent cost for the 8-hour run; GPT-6.3 Astra, Gemini 4 Neon and Dpsk 1214 at 8, 16 and 24 hours; human expert engines at 824 and 1,056 TPS, 54 days apart.">';
     s += '<defs><filter id="sp-sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="1" stdDeviation="1.6" flood-color="#0f172a" flood-opacity=".18"/></filter></defs>';
     /* open-weights region and section labels */
     if (loT) {
@@ -208,9 +208,9 @@
     var pts = main.map(function (e) { var x0 = X(mg(e)); return { e: e, x: x0, tx: x0, y: Y(tpsOf(e.ms)), r: NW ? 9 : 11, f: isF(e) }; });
     /* overlapping markers (same cost, close speed): slide the smaller / later one sideways, the frontier stays put */
     /* Keep the dotted links horizontal and move overlapping markers along the x axis. */
-    var linkY = pts.find(function (p) { return p.e === runs[0].base; });
+    var seriesByBase = new Map(runs.map(function (r) { return [r.base, r.series]; }));
     pts.forEach(function (p) { p.ty = p.y; });
-    var order = pts.slice().sort(function (a, b) { return (b === linkY) - (a === linkY) || (b.f - a.f) || (a.y - b.y); });
+    var order = pts.slice().sort(function (a, b) { return seriesByBase.has(b.e) - seriesByBase.has(a.e) || (b.f - a.f) || (a.y - b.y); });
     var placed = [];
     var clash = function (p, x, y) {
       if (placed.some(function (q) { return Math.hypot(x - q.x, y - q.y) < p.r + q.r + 3; })) return true;
@@ -259,7 +259,7 @@
       obst.push(cBox());
     };
     if (loT && !hl && typeof cY === "number" && !NW) placeClosed(null);
-    // The 8 h values are close. Keep the same time axis and label opposite sides.
+    // Keep one time axis and place labels clear of the two human references.
     var checkpoints = {};
     runs.forEach(function (run) {
       var series = run.series, accent = series.accent;
@@ -286,12 +286,17 @@
           '<circle cx="' + p.x + '" cy="' + p.y + '" r="' + (first ? 5 : radius + 5) + '" fill="transparent"/>' +
           '<circle cx="' + p.x + '" cy="' + p.y + '" r="' + radius + '" class="sp-node' + (last ? ' is-end' : '') + '"/>';
         if (last) {
-          var ic = radius * 1.25, labelX = p.x + radius + (NW ? 6 : 10);
+          // Keep labels between the human reference lines above the endpoint, inside the time panel.
+          var inset = loT != null && p.t < hiT && p.t > loT, ic = radius * 1.25;
+          var labelX = inset ? p.x - 9 : p.x + radius + (NW ? 6 : 10);
+          var labelY = inset ? p.y - (NW ? 34 : 40) : p.y;
+          var anchor = inset ? "middle" : "start";
           s += '<image href="assets/img/' + series.icon + '.svg" x="' + (p.x - ic / 2) + '" y="' + (p.y - ic / 2) + '" width="' + ic + '" height="' + ic + '"/>' +
-            '<text class="sp-rv sp-rv-big" x="' + labelX + '" y="' + (p.y + 1) + '">' + fmt(p.t) + '</text>' +
-            '<text class="sp-rn" x="' + labelX + '" y="' + (p.y + (NW ? 14 : 18)) + '">' + esc(series.model) + '</text>';
+            '<text class="sp-rv sp-rv-big" text-anchor="' + anchor + '" x="' + labelX + '" y="' + (labelY + 1) + '">' + fmt(p.t) + '</text>' +
+            '<text class="sp-rn" text-anchor="' + anchor + '" x="' + labelX + '" y="' + (labelY + (NW ? 14 : 18)) + '">' + esc(series.shortName || series.model) + '</text>';
         } else {
-          var above = accent === "astra", dx = above ? (first ? -20 : -18) : (first ? 6 : 15), dy = above ? -13 : 24;
+          var above = accent !== "neon", dx = above ? (first ? -20 : -18) : (first ? 6 : NW ? 15 : 4), dy = above ? -13 : 24;
+          if (accent === "dpsk") { dx = first ? 1 : -6; dy = -12; }
           s += '<text class="sp-rv" text-anchor="middle" x="' + (p.x + dx) + '" y="' + (p.y + dy) + '">' + fmt(p.t) + '</text>';
         }
         s += '</g>';
@@ -344,7 +349,7 @@
       }
     }
     var lbl = [], lld = [];
-    pts.map(function (p, i) { return i; }).sort(function (a, b) { return (pts[b].f - pts[a].f) || ((pts[b] === linkY) - (pts[a] === linkY)) || (pts[a].f ? pts[a].x - pts[b].x : pts[b].x - pts[a].x); }).forEach(function (i) {   /* the run linked to the side panel names itself before other off-frontier runs (2026-12-13) */
+    pts.map(function (p, i) { return i; }).sort(function (a, b) { return (pts[b].f - pts[a].f) || ((seriesByBase.has(pts[b].e)) - (seriesByBase.has(pts[a].e))) || (pts[a].f ? pts[a].x - pts[b].x : pts[b].x - pts[a].x); }).forEach(function (i) {   /* the run linked to the side panel names itself before other off-frontier runs (2026-12-13) */
       var p = pts[i], fs = NW ? 11 : 14, w = p.e.model.length * (NW ? 6.3 : 8.0), h = fs + 2, g = NW ? 4 : 6;
       var cands = [
         [p.x + p.r + g, p.y + fs * .35, "start"], [p.x, p.y - p.r - g, "middle"], [p.x - p.r - g, p.y + fs * .35, "end"], [p.x + 4, p.y - p.r - g, "start"], [p.x - 4, p.y - p.r - g, "end"], [p.x + p.r + g, p.y - 22, "start"], [p.x - p.r - g, p.y - 22, "end"], [p.x, p.y + p.r + fs + 2, "middle"],
@@ -353,7 +358,7 @@
         [p.x + p.r + g, p.y - 22, "start"], [p.x + p.r + g, p.y + 28, "start"]
       ];
       if (!NW && p.e.model === "GPT-6.2 Astra") cands.unshift([p.x - p.r, p.y - 54, "end"]);
-      if (p === linkY && !p.f) cands.unshift([p.x + p.r + 4, p.y + p.r + fs - 1, "start"]);   /* linked run below the frontier: name just under its right side, clear of the link line */
+      if (seriesByBase.has(p.e) && !p.f) cands.unshift([p.x + p.r + 4, p.y + p.r + fs - 1, "start"]);   /* linked run below the frontier: name just under its right side, clear of the link line */
       if (p.e.model === "GPT-6.2 Astra") cands.unshift([p.x + p.r + 4, p.y + p.r + fs - 1, "start"]);   /* off-frontier but close to it: name on the far side of the line (2026-12-11) */
       var box = function (c) { var x0 = c[2] === "start" ? c[0] : c[2] === "end" ? c[0] - w : c[0] - w / 2; return [x0 - 2, c[1] - fs + 1, x0 + w + 2, c[1] + 4]; };
       [-34, 34, -46, 46].concat(NW ? [-58, 58, -70, 70, -84, 84, -98, 98, -112, 112, -126, 126, -140, 140] : []).forEach(function (dy) { cands.push([p.x + p.r + g, p.y + dy, "start"], [p.x - p.r - g, p.y + dy, "end"], [p.x, p.y + dy + (dy < 0 ? 0 : fs), "middle"]); });
@@ -386,7 +391,7 @@
     s += '<g class="sc-pts">';
     pts.forEach(function (p, i) {
       var ic = NW ? 12 : 14;
-      s += '<g class="sc-pt sp-pt' + (p.f ? " sp-pt-f" : "") + (p.e === runs[0].base ? " sp-pt-link" : p.e === runs[1].base ? " sp-astra" : "") + '" data-idx="' + i + '" tabindex="0"><circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + (p.r + 6) + '" fill="transparent"/>' +
+      s += '<g class="sc-pt sp-pt' + (p.f ? " sp-pt-f" : "") + (seriesByBase.has(p.e) ? " sp-" + seriesByBase.get(p.e).accent : "") + '" data-idx="' + i + '" tabindex="0"><circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + (p.r + 6) + '" fill="transparent"/>' +
         '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + p.r + '" class="sp-ring' + (p.f ? " sp-ring-b" : "") + '" filter="url(#sp-sh)"/>' +
         '<image href="assets/img/' + p.e.icon + '.svg" x="' + (p.x - ic / 2).toFixed(1) + '" y="' + (p.y - ic / 2).toFixed(1) + '" width="' + ic + '" height="' + ic + '"/></g>';
     });
@@ -408,17 +413,17 @@
           '<text class="sc-gap-t" x="' + (typeof g1x0 === "number" ? g1x0 : L + 12) + '" y="' + (gT - (NW ? 6 : 9) - (typeof g1dy === "number" ? g1dy : 0)).toFixed(1) + '">' + L10N(NW ? "Clear boundary: @hl" : "Clear boundary between @hl") + '<tspan class="sc-gap-em">' + L10N(NW ? "closed@hl" : "closed-source@hl") + '</tspan></text>' +
           '<text class="sc-gap-t sc-gap-t2" x="' + g2x + '" y="' + (gB + (NW ? 19 : 25) + (typeof g2dy === "number" ? g2dy : 0)).toFixed(1) + '">' + L10N(NW ? "vs @hl" : "&amp; @hl") + '<tspan class="sc-gap-em">' + L10N(NW ? "open@hl" : "open-source@hl") + '</tspan><tspan class="sc-gap-bang">' + L10N("!@hl") + '</tspan></text></g>';
       }
-      // Highlight both runs, leaving labels and hover targets unobstructed.
+      // Highlight all runs, leaving labels and hover targets unobstructed.
       var extSvg = "";
       if (runs.length) {
         var yTop = Y(peak) - 25, yBottom = Y(Math.min.apply(null, runs.map(function (r) { return tpsOf(r.base.ms); }))) + 36;
-        var frameLeft = SX(8) - (NW ? 25 : 36), frameRight = SX(24) + (NW ? 13 : 17);
+        var frameLeft = SX(8) - (NW ? 25 : 36), frameRight = SX(24) + (NW ? 21 : 30);
         var frame = "M" + (frameLeft + 12) + " " + yTop + "H" + (frameRight - 12) + "q12 0 12 12V" + (yBottom - 12) +
           "q0 12 -12 12H" + (frameLeft + 12) + "q-12 0 -12 -12V" + (yTop + 12) + "q0 -12 12 -12Z";
         extSvg = '<g class="sc-ext sc-hl"><g class="sc-lr-fill"><path d="' + frame + '"/></g><g class="sc-lr-edge" fill="none"><path d="' + frame + '"/></g>';
         var cx = NW ? XM - 24 : XM - 10, cy0 = T + 24, cst = NW ? 17 : 23;
         extSvg += '<text class="sc-ext-cap" x="' + cx + '" y="' + cy0 + '" text-anchor="end"><tspan class="sc-cap-lead">' + L10N("After 24 hours@hl") + '</tspan></text>' +
-          '<text class="sc-ext-cap sc-cap-1" x="' + cx + '" y="' + (cy0 + cst) + '" text-anchor="end"><tspan>' + L10N("both agents@hl") + '</tspan></text>' +
+          '<text class="sc-ext-cap sc-cap-1" x="' + cx + '" y="' + (cy0 + cst) + '" text-anchor="end"><tspan>' + L10N("Astra and Neon@hl") + '</tspan></text>' +
           '<text class="sc-ext-cap sc-cap-2" x="' + cx + '" y="' + (cy0 + 2 * cst) + '" text-anchor="end"><tspan>' + L10N("beat human SOTA@hl") + '</tspan></text></g>';
       }
       hlSvg = '<g class="sc-float">' + hDefs + gapSvg + extSvg + "</g>";
@@ -721,10 +726,11 @@
   function board() {
     var el = $("#board"); if (!el) return;
     STARTER.ms = D.starter;
-    var extended = continuations().sort(function (a, b) { return tpsOf(b.last.ms) - tpsOf(a.last.ms); });
+    var extended = continuations().filter(function (run) { return run.series.showOnBoard !== false; })
+      .sort(function (a, b) { return tpsOf(b.last.ms) - tpsOf(a.last.ms); });
     RHI = Math.ceil(rel(tpsOf(extended[0].last.ms)) * 5) / 5;
     var h = '<div class="th"><div>Model</div><div>Harness</div><div>TPS vs starter' + (AVG ? "" : " · ctx 1,242") + '</div><div class="c-n">TPS</div><div class="c-n">Speedup</div><div class="c-n">Cost</div><div class="c-n">Out tok</div><div class="c-n">Steps</div><div class="c-n">Variants</div></div>';
-    extended.forEach(function (run) {
+    function appendContinuation(run) {
       var cs24 = run.series, k24 = run.last;
       var t24 = tpsOf(k24.ms);
       h += '<div class="tr r24 sp-' + cs24.accent + '" tabindex="0" data-i="' + cs24.accent + '24">' +
@@ -734,9 +740,8 @@
         '<i class="g1" style="--x:' + pct(tpsOf(D.starter)).toFixed(2) + '%"></i><i class="g2" style="--x:' + pct(tpsOf(D.human.ms)).toFixed(2) + '%"></i></div>' +
         '<div class="c-n"><b>' + fTT(k24.ms) + "</b></div>" +
         '<div class="c-n">' + k24.speedup.toFixed(3) + "×</div>" +
-        (cs24.usage ? [fCostCell(cs24.usage), fTok(cs24.usage), fInt(cs24.usage, "steps"), "—"] : ["—", "—", "—", "—"]).map(function (c) { return '<div class="c-n">' + c + "</div>"; }).join("") + "</div>";
-    });
-    h += trow(D.human, "human");
+        (cs24.usage ? [cs24.usage.cost == null ? "—" : fCostCell(cs24.usage), fTok(cs24.usage), fInt(cs24.usage, "steps"), "—"] : ["—", "—", "—", "—"]).map(function (c) { return '<div class="c-n">' + c + "</div>"; }).join("") + "</div>";
+    }
     /* rows follow the bars: equivalent TPS, mean of the four contexts (the speedup column is their geometric mean) */
     var bRows = sorted().sort(function (a, b) { return tpsOf(b.ms) - tpsOf(a.ms); });
     /* closed-source / open-source divider, as in the chart: only when every closed-source run is faster than every open one */
@@ -745,7 +750,19 @@
     var bSplit = bProp.length && bOpen.length && Math.min.apply(null, bProp) > Math.max.apply(null, bOpen), bSeen = false, bSeenP = false;
     var lockC = '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="6" width="10" height="7" rx="1.6"/><path d="M4.2 6V4.6a2.8 2.8 0 0 1 5.6 0V6"/></svg>',
         lockO = '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="6" width="10" height="7" rx="1.6"/><path d="M4.2 6V4.6a2.8 2.8 0 0 1 5.4-1"/></svg>';
+    // A 24 h result can fall below the human reference or an 8 h run.
+    var extra = extended.map(function (r) { return { t: tpsOf(r.last.ms), run: r }; });
+    extra.push({ t: tpsOf(D.human.ms) });
+    extra.sort(function (a, b) { return b.t - a.t; });
+    function appendUntil(t) {
+      while (extra.length && extra[0].t >= t) {
+        var item = extra.shift();
+        if (item.run) appendContinuation(item.run);
+        else h += trow(D.human, "human");
+      }
+    }
     bRows.forEach(function (e) {
+      appendUntil(tpsOf(e.ms));
       /* two group headers: one above the first closed-source row, one above the first open-source row */
       if (bSplit && !bSeenP && e.group === "prop") { bSeenP = true; h += '<div class="lb-split lb-split-p" role="separator"><span class="lb-split-hi">' + lockC + 'Closed-source frontier models</span></div>'; }
       if (bSplit && !bSeen && e.group === "open") { bSeen = true; h += '<div class="lb-split lb-split-o" role="separator"><span class="lb-split-lo">' + lockO + 'Open-source models</span></div>'; }
@@ -754,6 +771,7 @@
       h += subs.length ? r.replace('<div class="tr', '<div class="tr has-sub') : r;
       subs.forEach(function (s) { h += subrow(s); });
     });
+    appendUntil(-Infinity);
     h += trow(STARTER, "starter");
     h += '<div class="ax"><div></div><div></div><div class="c-b">';
     for (var r = RLO; r <= RHI + 1e-9; r += 0.2) h += '<span style="--x:' + ((r - RLO) / (RHI - RLO) * 100) + '%">' + r.toFixed(1) + "×</span>";
